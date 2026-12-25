@@ -5,6 +5,9 @@ final class Core {
     static native void load(String state);
     static native String snapshot();
     static native void tap();
+    static native long petGet(int field);
+    static native int petInteract(int action);
+    static native int petSetKind(int kind);
     static native long get(int field);
     static native int owned(int kind, int id);
     static native int select(int kind, int id);
