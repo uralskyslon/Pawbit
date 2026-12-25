@@ -173,10 +173,10 @@ unsafe fn paint(hwnd: HWND) {
         &mut labels,
         10,
         7,
-        if page == 8 {
-            "PAWBIT · Проверка".into()
-        } else {
-            format!("Pawbit · {}", TABS[page.min(7)])
+        match page {
+            8 => "PAWBIT · Проверка".into(),
+            9 => "PAWBIT · Открытие сундука".into(),
+            _ => format!("Pawbit · {}", TABS[page.min(7)]),
         },
     );
     text(&mut labels, 258, 7, "×");
@@ -540,6 +540,32 @@ unsafe fn paint(hwnd: HWND) {
                 },
             );
         }
+        9 => {
+            let elapsed = with(|a| a.toast_start.elapsed()).unwrap_or_default();
+            let phase = elapsed.as_millis() as usize;
+            s.round(18, 72, 244, 132, 8, EDGE);
+            s.round(20, 74, 240, 128, 7, blend(theme, 0xff241d35, 1, 2));
+            text(&mut labels, 30, 84, "КЕЙС · КОЛЛЕКЦИЯ PAWBIT");
+            for i in 0..5 {
+                let x = 28 + i * 45;
+                let pulse = ((phase / 90 + i * 3) % 4) as u32;
+                let shade = [0xff777b8f, 0xff58a89a, 0xff568bd5, 0xffb16bd4][pulse as usize];
+                s.round(x, 112, 38, 45, 5, shade);
+                s.skin_preview(x + 7, 120, ((phase / 110 + i * 7) % 32) as u32);
+            }
+            s.rect(136, 105, 2, 60, 0xffffe5a6);
+            s.rect(134, 105, 6, 2, 0xffffe5a6);
+            s.rect(134, 163, 6, 2, 0xffffe5a6);
+            if elapsed.as_millis() < 2200 {
+                text(&mut labels, 56, 178, "Ищем сюрприз для Пуфа…");
+            } else if let Some((kind, id)) = reward {
+                s.round(95, 106, 90, 72, 7, 0xffd5a5ed);
+                if kind == Kind::Skin { s.skin_preview(124, 119, id as u32); }
+                else { s.icon(126, 124, id, 3); }
+                text(&mut labels, 90, 184, reward_name(kind, id));
+                text(&mut labels, 88, 218, "Нажми, чтобы продолжить");
+            }
+        }
         8.. => {
             let errors = with(|a| a.catalog.errors.clone()).unwrap_or_default();
             if errors.is_empty() {
@@ -745,9 +771,12 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
                     a.notice = now() + 4;
                     a.toast_start = Instant::now();
                     a.toast_text = reward_name(reward.0, reward.1).into();
+                    a.panel_page = 9;
                 }
             });
             refresh_chests(owner);
+        } else if page == 9 {
+            with(|a| { a.panel_page = 4; a.panel_offset = 0; });
         } else if page == 7 && (75..213).contains(&y) && (12..268).contains(&x) {
             let id = offset + ((y - 75) / 46 * 2 + (x - 12) / 130) as usize;
             with(|a| {
@@ -852,11 +881,11 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
 }
 unsafe fn sync_refresh(hwnd: HWND) {
     let ticking = with(|a| {
-        a.panel_page == 4 && (a.collection.next(false) > now() || a.collection.next(true) > now())
+        (a.panel_page == 4 && (a.collection.next(false) > now() || a.collection.next(true) > now())) || a.panel_page == 9
     })
     .unwrap_or(false);
     if ticking {
-        SetTimer(hwnd, REFRESH, 1000, None);
+        SetTimer(hwnd, REFRESH, if with(|a| a.panel_page == 9).unwrap_or(false) { 70 } else { 1000 }, None);
     } else {
         KillTimer(hwnd, REFRESH);
     }
