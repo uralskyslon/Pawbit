@@ -817,7 +817,7 @@ mod desktop {
                             a.pose = match a.pose {
                                 5 => 6,
                                 6 => 7,
-                                7 => 6,
+                                7 => 0,
                                 _ => 0,
                             };
                             a.pose == 0
