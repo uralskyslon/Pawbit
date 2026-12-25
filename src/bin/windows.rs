@@ -166,7 +166,7 @@ mod desktop {
             self.atelier_unlocked.insert(item.id.clone());
             self.toast_text = item.name.clone();
             self.reward = None;
-            self.notice = now + 4;
+            self.notice = 0;
             self.toast_start = Instant::now();
             self.collection.spent += cost;
             if rare {
