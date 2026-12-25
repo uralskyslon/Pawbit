@@ -82,7 +82,7 @@ const THEME_LABELS: [&str; 12] = [
     "Мята",
     "Слива",
 ];
-const TABS: [&str; 7] = [
+const TABS: [&str; 8] = [
     "Магазин",
     "Скины",
     "Декор",
@@ -90,7 +90,27 @@ const TABS: [&str; 7] = [
     "Сундуки",
     "Настройки",
     "Паки",
+    "Мои скины",
 ];
+#[derive(Clone, Copy)]
+enum OwnedSkin {
+    Builtin(usize),
+    Custom(usize),
+}
+fn owned_skin_entries(a: &App) -> Vec<OwnedSkin> {
+    let mut entries: Vec<_> = (0..pawbit::collection::SKINS)
+        .filter(|id| a.collection.owns(Kind::Skin, *id))
+        .map(OwnedSkin::Builtin)
+        .collect();
+    for (index, item) in a.catalog.items.iter().enumerate() {
+        if item.kind == PackType::Skin
+            && (!item.id.starts_with("atelier.") || a.atelier_unlocked.contains(&item.id))
+        {
+            entries.push(OwnedSkin::Custom(index));
+        }
+    }
+    entries
+}
 pub fn reward_name(kind: Kind, id: usize) -> &'static str {
     match kind {
         Kind::Skin => SKIN_LABELS[id],
@@ -153,7 +173,7 @@ unsafe fn paint(hwnd: HWND) {
         &mut labels,
         10,
         7,
-        if page == 7 {
+        if page == 8 {
             "PAWBIT · Проверка".into()
         } else {
             format!("Pawbit · {}", TABS[page.min(6)])
@@ -162,11 +182,11 @@ unsafe fn paint(hwnd: HWND) {
     text(&mut labels, 258, 7, "×");
     s.round(250, 4, 22, 21, 4, EDGE);
     for (i, t) in TABS.iter().enumerate() {
-        let x = 8 + i as i32 * 38;
+        let x = 8 + i as i32 * 33;
         s.round(
             x,
             32,
-            36,
+            31,
             19,
             3,
             if page == i {
@@ -177,7 +197,7 @@ unsafe fn paint(hwnd: HWND) {
         );
         let _ = t;
         s.icon(
-            x + 9,
+            x + 4,
             30,
             i,
             match i {
@@ -450,7 +470,77 @@ unsafe fn paint(hwnd: HWND) {
             s.round(8, 218, 40, 22, 4, pale);
             s.round(232, 218, 38, 22, 4, pale);
         }
-        _ => {
+        7 => {
+            let entries = with(owned_skin_entries).unwrap_or_default();
+            for (slot, entry) in entries.iter().skip(offset).take(6).enumerate() {
+                let x = 12 + (slot % 2) as i32 * 130;
+                let y = 75 + (slot / 2) as i32 * 46;
+                let (name, selected, pixels, builtin) = with(|a| match *entry {
+                    OwnedSkin::Builtin(id) => (
+                        SKIN_LABELS[id].to_string(),
+                        a.custom_skin.is_none() && g.skin as usize == id,
+                        None,
+                        Some(id),
+                    ),
+                    OwnedSkin::Custom(index) => a
+                        .catalog
+                        .items
+                        .get(index)
+                        .map(|item| (
+                            item.name.clone(),
+                            a.custom_skin.as_ref() == Some(&item.id),
+                            Some(pawbit::sdk::render_item(item, 0)),
+                            None,
+                        ))
+                        .unwrap_or_else(|| (String::new(), false, None, None)),
+                }).unwrap_or_else(|| (String::new(), false, None, None));
+                s.round(
+                    x,
+                    y,
+                    126,
+                    41,
+                    5,
+                    if selected {
+                        blend(theme, accent, 1, 3)
+                    } else {
+                        pale
+                    },
+                );
+                if let Some(id) = builtin {
+                    s.skin_preview(x + 3, y + 9, id as u32);
+                } else if let Some(pixels) = pixels {
+                    for yy in 0..22 {
+                        for xx in 0..28 {
+                            let col = pixels[(8 + yy * 4) * art::WIDTH + 15 + xx * 4];
+                            if col != 0 {
+                                s.rect(x + 3 + xx as i32, y + 9 + yy as i32, 1, 1, col);
+                            }
+                        }
+                    }
+                }
+                text(&mut labels, x + 34, y + 3, name.chars().take(12).collect::<String>());
+                text(&mut labels, x + 34, y + 21, if selected { "Выбрано" } else { "Открыт" });
+            }
+            if entries.is_empty() {
+                text(&mut labels, 16, 91, "Пока нет открытых скинов");
+                text(&mut labels, 16, 112, "Открой скин в магазине или сундуке");
+            }
+            s.round(10, 218, 40, 22, 4, pale);
+            s.round(230, 218, 40, 22, 4, pale);
+            text(&mut labels, 24, 220, "‹");
+            text(&mut labels, 244, 220, "›");
+            text(
+                &mut labels,
+                104,
+                220,
+                if entries.is_empty() {
+                    "0 скинов".into()
+                } else {
+                    format!("{}/{} · {} шт.", offset / 6 + 1, (entries.len() + 5) / 6, entries.len())
+                },
+            );
+        }
+        8 => {
             let errors = with(|a| a.catalog.errors.clone()).unwrap_or_default();
             if errors.is_empty() {
                 text(&mut labels, 12, 78, "Ошибок нет");
@@ -594,7 +684,7 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
     }
     if (32..55).contains(&y) && (8..274).contains(&x) {
         with(|a| {
-            a.panel_page = (((x - 8) / 38) as usize).min(6);
+            a.panel_page = (((x - 8) / 33) as usize).min(7);
             a.panel_offset = 0;
         });
     } else {
@@ -658,6 +748,31 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
                 }
             });
             refresh_chests(owner);
+        } else if page == 7 && (75..213).contains(&y) && (12..268).contains(&x) {
+            let id = offset + ((y - 75) / 46 * 2 + (x - 12) / 130) as usize;
+            with(|a| {
+                let entries = owned_skin_entries(a);
+                if let Some(entry) = entries.get(id).copied() {
+                    match entry {
+                        OwnedSkin::Builtin(skin) => {
+                            if a.collection.buy_skin(&mut a.game, skin) {
+                                a.custom_skin = None;
+                                a.frames = frames(a.game.skin, a.collection.equipped_decor as u32);
+                            }
+                        }
+                        OwnedSkin::Custom(index) => a.select_custom(index),
+                    }
+                }
+            });
+        } else if page == 8 && y >= 216 {
+            let count = with(|a| owned_skin_entries(a).len()).unwrap_or(0);
+            with(|a| {
+                if x < 55 {
+                    a.panel_offset = offset.saturating_sub(6);
+                } else if x > 225 && offset + 6 < count {
+                    a.panel_offset = offset + 6;
+                }
+            });
         } else if page == 6 && (75..213).contains(&y) && (12..268).contains(&x) {
             let id = offset + ((y - 75) / 46 * 2 + (x - 12) / 130) as usize;
             with(|a| a.select_custom(id));
@@ -669,7 +784,7 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
                     a.panel_offset = offset + 6;
                 } else if (55..225).contains(&x) {
                     a.catalog = pawbit::sdk::scan(&pawbit::storage::collections());
-                    a.panel_page = 7;
+                    a.panel_page = 8;
                     a.panel_offset = 0;
                 }
             });
@@ -774,7 +889,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
 pub unsafe fn open(owner: HWND, page: usize) {
     let existing = handle();
     with(|a| {
-        a.panel_page = page.min(6);
+        a.panel_page = page.min(7);
         a.panel_offset = 0;
     });
     if !existing.is_null() {
