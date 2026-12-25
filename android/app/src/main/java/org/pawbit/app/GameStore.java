@@ -37,6 +37,16 @@ final class GameStore {
         moodRefresh=()->{WidgetBase.refreshAll(app); LockNotice.update(app);};
         handler.postDelayed(moodRefresh,31000);
     }
+    static synchronized boolean care(Context c, int action) {
+        init(c);
+        if (Core.petInteract(action) == 0) return false;
+        save(); schedule(c); return true;
+    }
+    static synchronized String petSummary() {
+        int fullness=(int)Core.petGet(0), energy=(int)Core.petGet(1), bond=(int)Core.petGet(2);
+        String species=Core.petGet(4)==1 ? "Таппи" : "Пуф";
+        return species+" · сытость "+fullness+"% · энергия "+energy+"% · привязанность "+(bond/10)+"%";
+    }
     static synchronized boolean select(Context c, int kind, int id) {
         init(c); boolean ok = Core.select(kind, id) != 0;
         if (ok) { save(); schedule(c); } return ok;
