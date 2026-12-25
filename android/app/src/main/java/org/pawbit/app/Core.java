@@ -10,5 +10,7 @@ final class Core {
     static native int select(int kind, int id);
     static native int chest(int rare, long now);
     static native int[] frame(int skin, int pose, int decor);
+    static native String atelierName(int index);
+    static native int[] atelierFrame(int skin, int decor, int customSkin, int hat, int pose);
     private Core() {}
 }

@@ -111,6 +111,14 @@ fn handle() -> HWND {
 fn text(s: &mut Vec<(i32, i32, String)>, x: i32, y: i32, v: impl Into<String>) {
     s.push((x, y, v.into()));
 }
+fn compact(n: u64) -> String {
+    for (unit, suffix) in [(1_000_000_000u64, "B"), (1_000_000, "M"), (1_000, "K")] {
+        if n >= unit {
+            return format!("{}{}", n / unit, suffix);
+        }
+    }
+    n.to_string()
+}
 
 unsafe fn paint(hwnd: HWND) {
     let Some((g, c, page, offset, notice, reward, global, scale)) = with(|a| {
@@ -189,8 +197,10 @@ unsafe fn paint(hwnd: HWND) {
         12,
         56,
         format!(
-            "Монеты {}   •   Клики {}   •   Доступно {}",
-            g.coins, g.clicks, available
+            "Монеты {}   •   Клики {}   •   Баланс {}",
+            compact(g.coins),
+            compact(g.clicks),
+            compact(available)
         ),
     );
     if notice > now() {
@@ -351,7 +361,12 @@ unsafe fn paint(hwnd: HWND) {
                 let y = 75 + (slot / 2) as i32 * 46;
                 let selected = with(|a| {
                     a.custom_skin.as_ref() == Some(&item.id)
+                        || a.custom_hat.as_ref() == Some(&item.id)
                         || a.custom_theme.as_ref() == Some(&item.id)
+                })
+                .unwrap_or(false);
+                let locked = with(|a| {
+                    item.id.starts_with("atelier.") && !a.atelier_unlocked.contains(&item.id)
                 })
                 .unwrap_or(false);
                 s.round(
@@ -376,6 +391,16 @@ unsafe fn paint(hwnd: HWND) {
                             }
                         }
                     }
+                } else if item.kind == PackType::Hat {
+                    let pixels = pawbit::sdk::render_hat(item);
+                    for yy in 0..22 {
+                        for xx in 0..28 {
+                            let col = pixels[yy * 4 * art::WIDTH + 15 + xx * 4];
+                            if col != 0 {
+                                s.rect(x + 3 + xx as i32, y + 5 + yy as i32, 1, 1, col);
+                            }
+                        }
+                    }
                 } else {
                     s.round(x + 5, y + 9, 23, 21, 4, item.base);
                     s.rect(x + 8, y + 24, 17, 3, item.accent);
@@ -390,8 +415,12 @@ unsafe fn paint(hwnd: HWND) {
                     &mut labels,
                     x + 34,
                     y + 21,
-                    if item.kind == PackType::Skin {
+                    if locked {
+                        "Сундук"
+                    } else if item.kind == PackType::Skin {
                         "Скин"
+                    } else if item.kind == PackType::Hat {
+                        "Шляпа"
                     } else {
                         "Тема"
                     },
@@ -580,7 +609,9 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
                         }
                     }
                     2 if id < 24 => {
-                        a.collection.equip(Kind::Decor, id);
+                        if a.collection.equip(Kind::Decor, id) {
+                            a.custom_hat = None;
+                        }
                     }
                     3 if id < 12 => {
                         if a.collection.equip(Kind::Theme, id) {
@@ -610,6 +641,9 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
         } else if page == 4 && (78..190).contains(&y) && x >= 12 {
             let rare = x >= 142;
             with(|a| {
+                if a.open_atelier(rare, now()) {
+                    return;
+                }
                 if let Some(reward) = a.collection.open(a.game.clicks, now(), rare) {
                     a.reward = Some(reward);
                     a.notice = now() + 4;

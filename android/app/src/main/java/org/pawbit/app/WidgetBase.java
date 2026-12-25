@@ -27,11 +27,12 @@ abstract class WidgetBase extends AppWidgetProvider {
         manager.updateAppWidget(id, v);
     }
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        for (int id : ids) update(c, m, id, this instanceof LargeWidget);
+        for (int id : ids) update(c, m, id, !(this instanceof SmallWidget));
     }
     static void refreshAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, SmallWidget.class))) update(c, m, id, false);
         for (int id : m.getAppWidgetIds(new ComponentName(c, LargeWidget.class))) update(c, m, id, true);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, LockWidget.class))) update(c, m, id, true);
     }
 }

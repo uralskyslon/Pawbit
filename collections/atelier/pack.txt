@@ -1,0 +1,129 @@
+# Pawbit Atelier — 64 skins and 64 hats
+skin|atelier.skin.0|Лунный фарфор|#a66060|#95f0bb|0
+skin|atelier.skin.1|Лунный янтарь|#b57069|#95f0c3|1
+skin|atelier.skin.2|Лунный кварц|#c48172|#95f0cc|2
+skin|atelier.skin.3|Лунный нефрит|#d4947b|#95f0d4|3
+skin|atelier.skin.4|Лунный опал|#a67a60|#95f0dd|0
+skin|atelier.skin.5|Лунный дым|#b58d69|#95f0e5|1
+skin|atelier.skin.6|Лунный жемчуг|#c4a072|#95f0ee|2
+skin|atelier.skin.7|Лунный гранат|#d4b57b|#95e9f0|3
+skin|atelier.skin.8|Ледяной фарфор|#a69460|#95e1f0|0
+skin|atelier.skin.9|Ледяной янтарь|#b5a969|#95d8f0|1
+skin|atelier.skin.10|Ледяной кварц|#c4bf72|#95cff0|2
+skin|atelier.skin.11|Ледяной нефрит|#d1d47b|#95c7f0|3
+skin|atelier.skin.12|Ледяной опал|#9da660|#95bef0|0
+skin|atelier.skin.13|Ледяной дым|#a4b569|#95b6f0|1
+skin|atelier.skin.14|Ледяной жемчуг|#abc472|#95adf0|2
+skin|atelier.skin.15|Ледяной гранат|#b0d47b|#95a5f0|3
+skin|atelier.skin.16|Медовый фарфор|#7ca653|#959cf0|0
+skin|atelier.skin.17|Медовый янтарь|#7fb55b|#9695f0|1
+skin|atelier.skin.18|Медовый кварц|#81c462|#9e95f0|2
+skin|atelier.skin.19|Медовый нефрит|#81d46a|#a795f0|3
+skin|atelier.skin.20|Медовый опал|#5da653|#af95f0|0
+skin|atelier.skin.21|Медовый дым|#5db55b|#b895f0|1
+skin|atelier.skin.22|Медовый жемчуг|#62c468|#c095f0|2
+skin|atelier.skin.23|Медовый гранат|#6ad47a|#c995f0|3
+skin|atelier.skin.24|Лесной фарфор|#53a668|#d195f0|0
+skin|atelier.skin.25|Лесной янтарь|#5bb57a|#da95f0|1
+skin|atelier.skin.26|Лесной кварц|#62c48d|#e295f0|2
+skin|atelier.skin.27|Лесной нефрит|#6ad4a2|#eb95f0|3
+skin|atelier.skin.28|Лесной опал|#53a687|#f095ec|0
+skin|atelier.skin.29|Лесной дым|#5bb59c|#f095e3|1
+skin|atelier.skin.30|Лесной жемчуг|#62c4b2|#f095db|2
+skin|atelier.skin.31|Лесной гранат|#6ad4ca|#f095d2|3
+skin|atelier.skin.32|Космический фарфор|#46a6a6|#f095ca|0
+skin|atelier.skin.33|Космический янтарь|#4cabb5|#f095c1|1
+skin|atelier.skin.34|Космический кварц|#52afc4|#f095b9|2
+skin|atelier.skin.35|Космический нефрит|#59b1d4|#f095b0|3
+skin|atelier.skin.36|Космический опал|#4682a6|#f095a8|0
+skin|atelier.skin.37|Космический дым|#4c84b5|#f0959f|1
+skin|atelier.skin.38|Космический жемчуг|#5284c4|#f09597|2
+skin|atelier.skin.39|Космический гранат|#5983d4|#f09b95|3
+skin|atelier.skin.40|Медный фарфор|#465ea6|#f0a495|0
+skin|atelier.skin.41|Медный янтарь|#4c5cb5|#f0ac95|1
+skin|atelier.skin.42|Медный кварц|#525ac4|#f0b595|2
+skin|atelier.skin.43|Медный нефрит|#5d59d4|#f0bd95|3
+skin|atelier.skin.44|Медный опал|#5246a6|#f0c695|0
+skin|atelier.skin.45|Медный дым|#634cb5|#f0ce95|1
+skin|atelier.skin.46|Медный жемчуг|#7652c4|#f0d795|2
+skin|atelier.skin.47|Медный гранат|#8b59d4|#f0e095|3
+skin|atelier.skin.48|Морской фарфор|#6f38a6|#f0e895|0
+skin|atelier.skin.49|Морской янтарь|#853eb5|#eff095|1
+skin|atelier.skin.50|Морской кварц|#9c43c4|#e6f095|2
+skin|atelier.skin.51|Морской нефрит|#b548d4|#def095|3
+skin|atelier.skin.52|Морской опал|#9838a6|#d5f095|0
+skin|atelier.skin.53|Морской дым|#b13eb5|#cdf095|1
+skin|atelier.skin.54|Морской жемчуг|#c443bc|#c4f095|2
+skin|atelier.skin.55|Морской гранат|#d448be|#bcf095|3
+skin|atelier.skin.56|Ночной фарфор|#a6388a|#b3f095|0
+skin|atelier.skin.57|Ночной янтарь|#b53e8c|#aaf095|1
+skin|atelier.skin.58|Ночной кварц|#c4438c|#a2f095|2
+skin|atelier.skin.59|Ночной нефрит|#d44889|#99f095|3
+skin|atelier.skin.60|Ночной опал|#a63861|#95f098|0
+skin|atelier.skin.61|Ночной дым|#b53e5f|#95f0a1|1
+skin|atelier.skin.62|Ночной жемчуг|#c4435b|#95f0a9|2
+skin|atelier.skin.63|Ночной гранат|#d44855|#95f0b2|3
+hat|atelier.hat.0|Колпак · Рубин|#a64f68|#f2ca79|0
+hat|atelier.hat.1|Цилиндр · Рубин|#a64f68|#d0f279|1
+hat|atelier.hat.2|Корона · Рубин|#a64f68|#85f279|2
+hat|atelier.hat.3|Конус · Рубин|#a64f68|#79f2b8|3
+hat|atelier.hat.4|Берет · Рубин|#a64f68|#79e2f2|4
+hat|atelier.hat.5|Капюшон · Рубин|#a64f68|#7997f2|5
+hat|atelier.hat.6|Диадема · Рубин|#a64f68|#a679f2|6
+hat|atelier.hat.7|Шапка · Рубин|#a64f68|#f079f2|7
+hat|atelier.hat.8|Колпак · Лёд|#527eab|#f279aa|8
+hat|atelier.hat.9|Цилиндр · Лёд|#527eab|#f29379|9
+hat|atelier.hat.10|Корона · Лёд|#527eab|#f2de79|10
+hat|atelier.hat.11|Конус · Лёд|#527eab|#bcf279|11
+hat|atelier.hat.12|Берет · Лёд|#527eab|#79f281|12
+hat|atelier.hat.13|Капюшон · Лёд|#527eab|#79f2cc|13
+hat|atelier.hat.14|Диадема · Лёд|#527eab|#79cef2|14
+hat|atelier.hat.15|Шапка · Лёд|#527eab|#7983f2|15
+hat|atelier.hat.16|Колпак · Мята|#5b9275|#ba79f2|0
+hat|atelier.hat.17|Цилиндр · Мята|#5b9275|#f279e0|1
+hat|atelier.hat.18|Корона · Мята|#5b9275|#f27995|2
+hat|atelier.hat.19|Конус · Мята|#5b9275|#f2a879|3
+hat|atelier.hat.20|Берет · Мята|#5b9275|#f2f279|4
+hat|atelier.hat.21|Капюшон · Мята|#5b9275|#a8f279|5
+hat|atelier.hat.22|Диадема · Мята|#5b9275|#79f295|6
+hat|atelier.hat.23|Шапка · Мята|#5b9275|#79f2e0|7
+hat|atelier.hat.24|Колпак · Слива|#8365a5|#79baf2|8
+hat|atelier.hat.25|Цилиндр · Слива|#8365a5|#8379f2|9
+hat|atelier.hat.26|Корона · Слива|#8365a5|#ce79f2|10
+hat|atelier.hat.27|Конус · Слива|#8365a5|#f279cc|11
+hat|atelier.hat.28|Берет · Слива|#8365a5|#f27981|12
+hat|atelier.hat.29|Капюшон · Слива|#8365a5|#f2bc79|13
+hat|atelier.hat.30|Диадема · Слива|#8365a5|#def279|14
+hat|atelier.hat.31|Шапка · Слива|#8365a5|#93f279|15
+hat|atelier.hat.32|Колпак · Мёд|#bd8244|#79f2aa|0
+hat|atelier.hat.33|Цилиндр · Мёд|#bd8244|#79f0f2|1
+hat|atelier.hat.34|Корона · Мёд|#bd8244|#79a6f2|2
+hat|atelier.hat.35|Конус · Мёд|#bd8244|#9779f2|3
+hat|atelier.hat.36|Берет · Мёд|#bd8244|#e279f2|4
+hat|atelier.hat.37|Капюшон · Мёд|#bd8244|#f279b8|5
+hat|atelier.hat.38|Диадема · Мёд|#bd8244|#f28579|6
+hat|atelier.hat.39|Шапка · Мёд|#bd8244|#f2d079|7
+hat|atelier.hat.40|Колпак · Лазурь|#438c99|#caf279|8
+hat|atelier.hat.41|Цилиндр · Лазурь|#438c99|#7ff279|9
+hat|atelier.hat.42|Корона · Лазурь|#438c99|#79f2be|10
+hat|atelier.hat.43|Конус · Лазурь|#438c99|#79dcf2|11
+hat|atelier.hat.44|Берет · Лазурь|#438c99|#7991f2|12
+hat|atelier.hat.45|Капюшон · Лазурь|#438c99|#ac79f2|13
+hat|atelier.hat.46|Диадема · Лазурь|#438c99|#f279ee|14
+hat|atelier.hat.47|Шапка · Лазурь|#438c99|#f279a4|15
+hat|atelier.hat.48|Колпак · Роза|#b66e89|#f29979|0
+hat|atelier.hat.49|Цилиндр · Роза|#b66e89|#f2e479|1
+hat|atelier.hat.50|Корона · Роза|#b66e89|#b6f279|2
+hat|atelier.hat.51|Конус · Роза|#b66e89|#79f287|3
+hat|atelier.hat.52|Берет · Роза|#b66e89|#79f2d2|4
+hat|atelier.hat.53|Капюшон · Роза|#b66e89|#79c8f2|5
+hat|atelier.hat.54|Диадема · Роза|#b66e89|#797df2|6
+hat|atelier.hat.55|Шапка · Роза|#b66e89|#c079f2|7
+hat|atelier.hat.56|Колпак · Мох|#70804d|#f279da|8
+hat|atelier.hat.57|Цилиндр · Мох|#70804d|#f2798f|9
+hat|atelier.hat.58|Корона · Мох|#70804d|#f2ae79|10
+hat|atelier.hat.59|Конус · Мох|#70804d|#ecf279|11
+hat|atelier.hat.60|Берет · Мох|#70804d|#a2f279|12
+hat|atelier.hat.61|Капюшон · Мох|#70804d|#79f29b|13
+hat|atelier.hat.62|Диадема · Мох|#70804d|#79f2e6|14
+hat|atelier.hat.63|Шапка · Мох|#70804d|#79b4f2|15

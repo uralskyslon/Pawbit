@@ -16,7 +16,7 @@ import android.widget.*;
 
 public final class MainActivity extends Activity {
     private static final int BG=0xff1e2129, CARD=0xff292e39, TEXT=0xffeeeaf0, MUTED=0xffaeb7ca, ACCENT=0xff7897b9;
-    private static final String[] TABS={"Играть","Скины","Декор","Темы","Сундуки","Настройки"};
+    private static final String[] TABS={"Играть","Скины","Декор","Темы","Сундуки","Настройки","Ателье"};
     private static final String[] SKINS={"Графит","Лаванда","Мёд","Лазурь","Сумерки","Туман","Рубин","Лес","Аметист","Океан","Коралл","Мох","Пыльца","Кобальт","Орхидея","Слива","Нефрит","Лагуна","Гранат","Олива","Карамель","Сапфир","Ирис","Ягода","Сиринь","Бирюза","Роза","Шалфей","Янтарь","Ночь","Вереск","Вишня"};
     private static final String[] DECOR={"Бант","Росток","Корона","Камень","Фонарь","Медальон","Молоточек","Перо","Розетка","Клевер","Диадема","Опал","Маяк","Камея","Киянка","Перо льда","Шляпа","Побег","Венец","Рубин","Светляк","Амулет","Молот луны","Перо зари"};
     private static final String[] THEMES={"Коралл","Роза","Лагуна","Корица","Ночь","Лес","Гранат","Лёд","Песок","Ирис","Мята","Слива"};
@@ -42,7 +42,7 @@ public final class MainActivity extends Activity {
         render();
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page",page); b.putInt("offset",offset); }
-    @Override protected void onResume() { super.onResume(); render(); }
+    @Override protected void onResume() { super.onResume(); render(); Updates.check(this,false); }
     @Override protected void onPause() { handler.removeCallbacks(tick); super.onPause(); }
     private int dp(float n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private GradientDrawable box(int color, int radius) {
@@ -81,18 +81,51 @@ public final class MainActivity extends Activity {
             long now=System.currentTimeMillis()/1000;
             if (Core.get(6)>now || Core.get(7)>now) handler.postDelayed(tick,1000);
         }
+        else if(page==6) atelierPage();
         else settingsPage();
     }
     private void gamePage() {
+        LinearLayout card=new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(10),dp(10),dp(10),dp(10));
         int theme=(int)Core.get(4);
-        puff=new PuffView(this); puff.setBackground(box(COLORS[Math.max(0,Math.min(11,theme))] & 0xff7f7f7f,16));
-        add(body,puff,-1,190,8);
-        counter=label(GameStore.count(Core.get(0))+" нажатий",18,TEXT); counter.setGravity(Gravity.CENTER); add(body,counter,-1,34,4);
-        puff.setOnClickListener(v->{ GameStore.tap(this); puff.pat(); counter.setText(GameStore.count(Core.get(0))+" нажатий"); });
+        card.setBackground(box(0xff303641,12));
+        puff=new PuffView(this);
+        puff.setBackground(box(0xff252a34,10));
+        add(card,puff,-1,150,4);
+        counter=label(GameStore.count(Core.get(0))+" нажатий",17,TEXT);
+        counter.setGravity(Gravity.CENTER); add(card,counter,-1,36,0);
+        card.setOnClickListener(v->{ GameStore.tap(this); puff.pat();
+            counter.setText(GameStore.count(Core.get(0))+" нажатий"); });
+        card.setContentDescription("Погладить Пуфа");
+        add(body,card,-1,-2,8);
         add(body,label("Монеты  "+Core.get(1)+"     ·     Для сундуков  "+Core.get(2),14,MUTED),-1,36,6);
-        add(body,label("Нажимай на Пуфа или добавь виджет на главный экран.",14,MUTED),-1,-2,8);
+        add(body,label("Нажми на карточку Пуфа",14,MUTED),-1,-2,8);
     }
-    private void collectionPage(int kind) {
+    private void atelierPage() {
+        int end=Math.min(128,offset+8);
+        for(int i=offset;i<end;i+=2) {
+            LinearLayout row=new LinearLayout(this);
+            for(int j=i;j<Math.min(end,i+2);j++) {
+                final int id=j;
+                LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+                card.setBackground(box(CARD,10)); card.setPadding(dp(6),dp(4),dp(6),dp(4));
+                ImageView image=new ImageView(this);
+                image.setImageBitmap(android.graphics.Bitmap.createBitmap(Core.atelierFrame(0,0,id<64?id:-1,id>=64?id:-1,0),144,112,android.graphics.Bitmap.Config.ARGB_8888));
+                image.setScaleType(ImageView.ScaleType.FIT_CENTER); add(card,image,-1,64,0);
+                TextView name=label(Core.atelierName(id),13,TEXT); name.setGravity(Gravity.CENTER);
+                add(card,name,-1,32,0);
+                card.setOnClickListener(v->{GameStore.atelier(this,id); render();});
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(108),1);
+                lp.setMargins(0,0,dp(6),dp(6)); row.addView(card,lp);
+            }
+            add(body,row,-1,-2,0);
+        }
+        LinearLayout pages=new LinearLayout(this);
+        if(offset>0) add(pages,button("‹ Назад",false,()->{offset-=8;render();}),-2,38,8);
+        if(end<128) add(pages,button("Далее ›",false,()->{offset+=8;render();}),-2,38,8);
+        add(body,pages,-1,44,4);
+    }    private void collectionPage(int kind) {
         String[] names=kind==0?SKINS:kind==1?DECOR:THEMES;
         int end=Math.min(names.length,offset+8);
         for(int i=offset;i<end;i++) {
@@ -108,7 +141,7 @@ public final class MainActivity extends Activity {
             String detail=selected?"Выбрано":owned?"Выбрать":kind==0 && i<8?(i*100)+" монет":"Из сундука";
             TextView name=label(names[i]+"  ·  "+detail,14,TEXT); item.addView(name,new LinearLayout.LayoutParams(0,-2,1));
             item.setOnClickListener(v->{ if(Core.owned(kind,id)!=0 || (kind==0 && id<8)) {
-                if(GameStore.select(this,kind,id)) render();
+                if(GameStore.select(this,kind,id)) { GameStore.clearCustom(kind); render(); }
                 else message("Недостаточно монет");
             }});
             add(body,item,-1,54,5);
@@ -148,6 +181,16 @@ public final class MainActivity extends Activity {
         }
     }
     private void settingsPage() {
+        Switch auto=new Switch(this);
+        auto.setText("Автопроверка и загрузка обновлений");
+        auto.setTextColor(TEXT); auto.setChecked(Updates.automatic(this));
+        auto.setOnCheckedChangeListener((v,checked)->Updates.setAutomatic(this,checked));
+        add(body,auto,-1,48,6);
+        add(body,button("Проверить обновления",false,()->Updates.check(this,true)),-1,44,6);
+        add(body,button("Установить скачанный APK",false,()->{
+            if(new java.io.File(getCacheDir(),"verified-update.apk").isFile()) Updates.install(this);
+            else message("Сначала проверьте обновления");
+        }),-1,44,10);
         add(body,label("Системные нажатия",17,TEXT),-1,36,4);
         add(body,label("Необязательный доступ через специальные возможности. Android передаёт события нажатий, которые поддерживает приложение.",14,MUTED),-1,-2,10);
         add(body,button("Настроить доступ",false,()->new AlertDialog.Builder(this)

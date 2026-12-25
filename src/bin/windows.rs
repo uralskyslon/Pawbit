@@ -57,6 +57,8 @@ mod desktop {
         catalog: Catalog,
         custom_skin: Option<String>,
         custom_theme: Option<String>,
+        custom_hat: Option<String>,
+        atelier_unlocked: std::collections::HashSet<String>,
         ready_mask: u8,
         toast_text: String,
         toast_start: Instant,
@@ -66,6 +68,12 @@ mod desktop {
     }
     mod pixel_panel {
         include!("../pixel_panel.rs");
+    }
+    mod tray {
+        include!("../tray.rs");
+    }
+    mod updater {
+        include!("../updater.rs");
     }
     thread_local! { static APP: RefCell<Option<App>> = const { RefCell::new(None) }; }
     fn with<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
@@ -111,6 +119,9 @@ mod desktop {
             let Some(item) = self.catalog.items.get(index).cloned() else {
                 return;
             };
+            if item.id.starts_with("atelier.") && !self.atelier_unlocked.contains(&item.id) {
+                return;
+            }
             match item.kind {
                 PackType::Skin => {
                     self.custom_skin = Some(item.id.clone());
@@ -119,7 +130,48 @@ mod desktop {
                 PackType::Theme => {
                     self.custom_theme = Some(item.id);
                 }
+                PackType::Hat => {
+                    self.custom_hat = Some(item.id);
+                    self.collection.equipped_decor = 0;
+                }
             }
+        }
+        fn open_atelier(&mut self, rare: bool, now: u64) -> bool {
+            let cost = if rare { 5000 } else { 2000 };
+            if self.collection.available(self.game.clicks) < cost
+                || self.collection.next(rare) > now
+            {
+                return false;
+            }
+            let mut candidates: Vec<_> = self
+                .catalog
+                .items
+                .iter()
+                .filter(|i| i.id.starts_with("atelier.") && !self.atelier_unlocked.contains(&i.id))
+                .collect();
+            let builtin_remaining = (8..32).any(|i| !self.collection.owns(Kind::Skin, i))
+                || (0..24).any(|i| !self.collection.owns(Kind::Decor, i))
+                || (1..12).any(|i| !self.collection.owns(Kind::Theme, i));
+            if candidates.is_empty() || (builtin_remaining && self.collection.sequence % 2 == 1) {
+                return false;
+            }
+            let index = (now ^ self.game.clicks.rotate_left(13) ^ self.collection.sequence)
+                as usize
+                % candidates.len();
+            let item = candidates.swap_remove(index);
+            self.atelier_unlocked.insert(item.id.clone());
+            self.toast_text = item.name.clone();
+            self.reward = None;
+            self.notice = now + 4;
+            self.toast_start = Instant::now();
+            self.collection.spent += cost;
+            if rare {
+                self.collection.rare_next = now + 1800;
+            } else {
+                self.collection.next_chest = now + 1800;
+            }
+            self.collection.sequence += 1;
+            true
         }
     }
     fn save_path() -> PathBuf {
@@ -186,12 +238,28 @@ mod desktop {
             catalog,
             custom_skin: None,
             custom_theme: None,
+            custom_hat: None,
+            atelier_unlocked: std::collections::HashSet::new(),
             ready_mask: 0,
             toast_text: String::new(),
             toast_start: Instant::now(),
         };
-        if custom.len() == 3 && custom[0] == "U1" {
-            for (id, kind) in [(custom[1], PackType::Skin), (custom[2], PackType::Theme)] {
+        if custom.len() == 5 && custom[0] == "U3" {
+            app.atelier_unlocked = custom[4]
+                .split(',')
+                .filter(|s| sdk::valid_id(s) && s.starts_with("atelier."))
+                .map(str::to_owned)
+                .collect();
+        }
+        if (custom.len() == 3 && custom[0] == "U1")
+            || (custom.len() == 4 && custom[0] == "U2")
+            || (custom.len() == 5 && custom[0] == "U3")
+        {
+            for (id, kind) in [
+                (custom[1], PackType::Skin),
+                (custom[2], PackType::Theme),
+                (custom.get(3).copied().unwrap_or(""), PackType::Hat),
+            ] {
                 if let Some(i) = app
                     .catalog
                     .items
@@ -210,7 +278,7 @@ mod desktop {
             (
                 a.save_path.clone(),
                 format!(
-                    "{}\n{},{},{},{}\n{}\nU1|{}|{}\n",
+                    "{}\n{},{},{},{}\n{}\nU3|{}|{}|{}|{}\n",
                     a.game.encode(),
                     a.scale,
                     if a.global { 1 } else { 0 },
@@ -218,7 +286,13 @@ mod desktop {
                     a.position.map(|p| p.1).unwrap_or(0),
                     a.collection.encode(),
                     a.custom_skin.as_deref().unwrap_or(""),
-                    a.custom_theme.as_deref().unwrap_or("")
+                    a.custom_theme.as_deref().unwrap_or(""),
+                    a.custom_hat.as_deref().unwrap_or(""),
+                    a.atelier_unlocked
+                        .iter()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(",")
                 ),
             )
         });
@@ -341,6 +415,25 @@ mod desktop {
             let mut s = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
             s.icon(57, 0, decor as usize - 1, 1);
             for (p, overlay) in pixels.iter_mut().zip(s.pixels) {
+                if overlay != 0 {
+                    *p = overlay;
+                }
+            }
+        }
+        if let Some(hat) = with(|a| {
+            a.custom_hat
+                .as_ref()
+                .and_then(|id| {
+                    a.catalog
+                        .items
+                        .iter()
+                        .find(|i| &i.id == id && i.kind == PackType::Hat)
+                })
+                .map(sdk::render_hat)
+        })
+        .flatten()
+        {
+            for (p, overlay) in pixels.iter_mut().zip(hat) {
                 if overlay != 0 {
                     *p = overlay;
                 }
@@ -569,6 +662,39 @@ mod desktop {
     }
     unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         match msg {
+            tray::CALLBACK => {
+                match l as u32 {
+                    WM_LBUTTONUP => {
+                        if IsWindowVisible(hwnd) != 0 {
+                            ShowWindow(hwnd, SW_HIDE);
+                        } else {
+                            ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+                        }
+                    }
+                    WM_RBUTTONUP => match tray::menu(hwnd) {
+                        tray::TOGGLE => {
+                            if IsWindowVisible(hwnd) != 0 {
+                                ShowWindow(hwnd, SW_HIDE);
+                            } else {
+                                ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+                            }
+                        }
+                        tray::SETTINGS => {
+                            ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+                            pixel_panel::open(hwnd, 5);
+                        }
+                        tray::CHECK => updater::check(true),
+                        tray::AUTO => updater::toggle(),
+                        tray::INSTALL => updater::toggle_install(),
+                        tray::EXIT => {
+                            DestroyWindow(hwnd);
+                        }
+                        _ => {}
+                    },
+                    _ => {}
+                }
+                0
+            }
             WM_INPUT => {
                 raw_input(hwnd, l);
                 return DefWindowProcW(hwnd, msg, w, l);
@@ -716,6 +842,7 @@ mod desktop {
                 0
             }
             WM_DESTROY => {
+                tray::remove(hwnd);
                 KillTimer(hwnd, ANIM);
                 KillTimer(hwnd, SAVE);
                 KillTimer(hwnd, SLEEP);
@@ -800,6 +927,14 @@ mod desktop {
             with(|a| {
                 a.scale = 1;
                 a.pose = 0;
+                a.game = Game::default();
+                a.game.clicks = 7200;
+                a.game.coins = 4200;
+                a.collection = Collection::default();
+                a.custom_skin = None;
+                a.custom_hat = None;
+                a.custom_theme = None;
+                a.frames = frames(0, 0);
             });
             assert!(draw(hwnd));
             ShowWindow(hwnd, SW_SHOWNOACTIVATE);
@@ -961,6 +1096,7 @@ mod desktop {
             if hwnd.is_null() {
                 return;
             }
+            let tray_icon = tray::add(hwnd);
             if first_run {
                 let answer = MessageBoxW(hwnd, wide("Пуф может реагировать на нажатия клавиш и кнопок мыши во всех приложениях.\n\nPawbit считает только общее число нажатий. Коды клавиш, текст и координаты не сохраняются. Режим можно изменить в меню правой кнопки мыши.\n\nВключить общий ввод?").as_ptr(),
                     title.as_ptr(), MB_YESNO | MB_ICONINFORMATION);
@@ -982,6 +1118,7 @@ mod desktop {
             refresh_chests(hwnd);
             draw(hwnd);
             ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            updater::check(false);
             SetTimer(hwnd, SLEEP, 30000, None);
             let mut msg: MSG = zeroed();
             loop {
@@ -991,6 +1128,9 @@ mod desktop {
                 }
                 TranslateMessage(&msg);
                 DispatchMessageW(&msg);
+            }
+            if !tray_icon.is_null() {
+                DestroyIcon(tray_icon);
             }
         }
     }

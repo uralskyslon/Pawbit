@@ -3,12 +3,79 @@ use jni::{
     sys::{jint, jintArray, jlong, jstring},
     JNIEnv,
 };
+use pawbit::sdk;
 use pawbit::{
     art,
     collection::{Collection, Kind},
     game::Game,
 };
 use std::sync::{Mutex, OnceLock};
+fn atelier() -> &'static Vec<sdk::Item> {
+    static ITEMS: OnceLock<Vec<sdk::Item>> = OnceLock::new();
+    ITEMS.get_or_init(|| {
+        include_str!("../../../collections/atelier/pack.txt")
+            .lines()
+            .filter_map(|s| sdk::parse_line(s).ok())
+            .collect()
+    })
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_atelierName(
+    env: JNIEnv,
+    _: JClass,
+    index: jint,
+) -> jstring {
+    let name = atelier()
+        .get(index as usize)
+        .map(|i| i.name.as_str())
+        .unwrap_or("");
+    env.new_string(name)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_atelierFrame(
+    env: JNIEnv,
+    _: JClass,
+    skin: jint,
+    decor: jint,
+    custom_skin: jint,
+    hat: jint,
+    pose: jint,
+) -> jintArray {
+    let mut pixels = atelier()
+        .get(custom_skin as usize)
+        .filter(|i| i.kind == sdk::Type::Skin)
+        .map(|i| sdk::render_item(i, pose as usize % art::POSES))
+        .unwrap_or_else(|| art::render(skin.max(0) as u32, pose as usize % art::POSES));
+    let overlay = atelier()
+        .get(hat as usize)
+        .filter(|i| i.kind == sdk::Type::Hat)
+        .map(sdk::render_hat)
+        .or_else(|| {
+            if decor <= 0 {
+                return None;
+            }
+            let mut s = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
+            s.icon(57, 0, (decor - 1) as usize, 1);
+            Some(s.pixels)
+        });
+    if let Some(overlay) = overlay {
+        for (p, o) in pixels.iter_mut().zip(overlay) {
+            if o != 0 {
+                *p = o;
+            }
+        }
+    }
+    let Ok(array) = env.new_int_array(pixels.len() as i32) else {
+        return std::ptr::null_mut();
+    };
+    let pixels: Vec<i32> = pixels.into_iter().map(|p| p as i32).collect();
+    if env.set_int_array_region(&array, 0, &pixels).is_err() {
+        return std::ptr::null_mut();
+    }
+    array.into_raw()
+}
 
 #[derive(Default)]
 struct State {

@@ -85,4 +85,11 @@ pub fn prepare() {
             include_str!("../collections/pawbit-extras/pack.txt"),
         );
     }
+    let atelier = packs.join("atelier");
+    if !atelier.exists() && fs::create_dir_all(&atelier).is_ok() {
+        let _ = fs::write(
+            atelier.join("pack.txt"),
+            include_str!("../collections/atelier/pack.txt"),
+        );
+    }
 }

@@ -40,14 +40,24 @@ final class GameStore {
     }
     static synchronized Bitmap bitmap(int pose) {
         int skin = (int)Core.get(3), decor = (int)Core.get(5);
-        String key = skin + ":" + pose + ":" + decor;
+        int custom = prefs.getInt("customSkin", -1), hat = prefs.getInt("hat", -1);
+        String key = skin + ":" + pose + ":" + decor + ":" + custom + ":" + hat;
         Bitmap image = images.get(key);
         if (image == null) {
-            int[] pixels = Core.frame(skin, pose, decor);
+            int[] pixels = Core.atelierFrame(skin, decor, custom, hat, pose);
             image = Bitmap.createBitmap(pixels, 144, 112, Bitmap.Config.ARGB_8888);
             images.put(key, image);
         }
         return image;
+    }
+    static synchronized void atelier(Context c, int index) {
+        init(c);
+        prefs.edit().putInt(index < 64 ? "customSkin" : "hat", index).apply();
+        schedule(c);
+    }
+    static synchronized void clearCustom(int kind) {
+        if (kind == 0) prefs.edit().remove("customSkin").apply();
+        if (kind == 1) prefs.edit().remove("hat").apply();
     }
     static synchronized Bitmap preview(int skin) {
         String key = "preview:" + skin;

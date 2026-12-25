@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application android:label="Pawbit" android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false" android:supportsRtl="true" android:icon="@drawable/puff_icon">
         <activity android:name=".MainActivity" android:exported="true">
@@ -17,6 +19,12 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large"/>
         </receiver>
         <receiver android:name=".WidgetTapReceiver" android:exported="false"/>
+        <receiver android:name=".LockWidget" android:exported="true" android:label="Пуф · экран блокировки">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock"/>
+        </receiver>
+        <provider android:name=".UpdateProvider" android:authorities="org.pawbit.app.updates"
+            android:exported="false" android:grantUriPermissions="true"/>
         <service android:name=".ClickService" android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:label="Pawbit · счётчик">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>

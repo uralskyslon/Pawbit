@@ -8,6 +8,7 @@ use std::{
 pub enum Type {
     Skin,
     Theme,
+    Hat,
 }
 #[derive(Clone, Debug)]
 pub struct Item {
@@ -43,9 +44,12 @@ pub fn parse_line(s: &str) -> Result<Item, &'static str> {
     let kind = match p.first().copied() {
         Some("skin") => Type::Skin,
         Some("theme") => Type::Theme,
+        Some("hat") => Type::Hat,
         _ => return Err("expected skin or theme"),
     };
-    if (kind == Type::Skin && !(6..=7).contains(&p.len())) || (kind == Type::Theme && p.len() != 5)
+    if (kind == Type::Skin && !(6..=7).contains(&p.len()))
+        || (kind == Type::Theme && p.len() != 5)
+        || (kind == Type::Hat && p.len() != 6)
     {
         return Err("wrong number of fields");
     }
@@ -57,7 +61,12 @@ pub fn parse_line(s: &str) -> Result<Item, &'static str> {
     }
     let base = color(p[3]).ok_or("invalid base color")?;
     let accent = color(p[4]).ok_or("invalid accent color")?;
-    let pattern = if kind == Type::Skin {
+    let pattern = if kind == Type::Hat {
+        p[5].parse::<u8>()
+            .ok()
+            .filter(|n| *n < 16)
+            .ok_or("hat pattern must be 0..15")?
+    } else if kind == Type::Skin {
         p[5].parse::<u8>()
             .ok()
             .filter(|n| *n < 4)
@@ -134,6 +143,63 @@ pub fn render_item(item: &Item, pose: usize) -> Vec<u32> {
     }
     out
 }
+/// Hat layer in character coordinates, shared with the desktop renderer.
+pub fn render_hat(item: &Item) -> Vec<u32> {
+    let mut s = crate::ui::Surface::new(crate::art::WIDTH, crate::art::HEIGHT);
+    let edge = crate::ui::blend(item.base, 0xff111522, 3, 4);
+    let light = crate::ui::blend(item.base, 0xffffffff, 1, 3);
+    let shape = item.pattern % 8;
+    s.round(53, 19, 38, 6, 3, edge);
+    s.round(55, 19, 34, 4, 2, item.accent);
+    match shape {
+        0 => {
+            s.round(60, 5, 24, 17, 5, edge);
+            s.round(62, 6, 20, 14, 4, item.base);
+        }
+        1 => {
+            s.round(62, 1, 20, 21, 3, edge);
+            s.round(64, 3, 16, 17, 2, item.base);
+        }
+        2 => {
+            for x in [59, 68, 77] {
+                s.round(x, 6, 8, 15, 3, edge);
+                s.round(x + 2, 8, 4, 12, 2, item.base);
+            }
+        }
+        3 => {
+            for y in 4..21 {
+                let w = 3 + (y - 4) * (y - 4) / 9;
+                s.rect(72 - w / 2, y, w, 1, if y < 9 { light } else { item.base });
+            }
+        }
+        4 => {
+            s.round(58, 9, 28, 12, 5, edge);
+            s.round(60, 10, 24, 10, 4, item.base);
+            s.round(74, 16, 17, 5, 2, light);
+        }
+        5 => {
+            s.round(60, 4, 24, 18, 8, edge);
+            s.round(62, 5, 20, 15, 7, item.base);
+            s.round(70, 0, 5, 7, 2, item.accent);
+        }
+        6 => {
+            for x in [59, 67, 75, 81] {
+                s.round(x, 5 + (x % 3), 5, 16, 2, edge);
+                s.rect(x + 1, 9, 3, 11, item.base);
+            }
+        }
+        _ => {
+            s.round(58, 7, 28, 15, 3, edge);
+            s.round(60, 9, 24, 11, 3, item.base);
+            s.rect(66, 4, 12, 5, light);
+        }
+    }
+    s.rect(62, 17, 20, 3, item.accent);
+    if item.pattern >= 8 {
+        s.round(69, 13, 6, 6, 2, light);
+    }
+    s.pixels
+}
 pub fn scan(root: &Path) -> Catalog {
     let mut c = Catalog::default();
     let entries = match fs::read_dir(root) {
@@ -175,8 +241,8 @@ pub fn scan(root: &Path) -> Catalog {
                 continue;
             }
             let result = parse_line(line).and_then(|mut item| {
-                if c.items.len() >= 128 {
-                    return Err("catalog limit is 128");
+                if c.items.len() >= 512 {
+                    return Err("catalog limit is 512");
                 }
                 if c.items.iter().any(|i| i.id == item.id) {
                     return Err("duplicate id");

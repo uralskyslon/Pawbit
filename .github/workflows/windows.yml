@@ -17,6 +17,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - name: Build installer
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -OutputDir dist
       - name: Package
         shell: pwsh
         run: |
@@ -30,6 +33,10 @@ jobs:
         with:
           name: Pawbit-Windows
           path: Pawbit-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pawbit-Setup
+          path: dist/Pawbit-Setup.exe
 
   android:
     runs-on: ubuntu-latest
