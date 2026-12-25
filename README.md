@@ -1,10 +1,26 @@
 # Pawbit
 
-![Pawbit](assets/screenshots/banner.svg)
+![Pawbit — локальный пиксельный компаньон](assets/pawbit-card.svg)
 
-**Pawbit 0.10** — локальный пиксельный компаньон Пуф для Windows и Android.
+<p align="center">
+  <strong>Маленький пиксельный компаньон, который живёт рядом с тобой.</strong><br>
+  Windows 10/11 · Android · Rust · MIT
+</p>
 
-[Скачать последнюю версию](https://github.com/uralskyslon/Pawbit/releases/latest)
+<p align="center">
+  <a href="https://github.com/uralskyslon/Pawbit/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/uralskyslon/Pawbit?style=for-the-badge&color=9b83f6"></a>
+  <a href="https://github.com/uralskyslon/Pawbit/actions/workflows/windows.yml"><img alt="Build and test" src="https://img.shields.io/github/actions/workflow/status/uralskyslon/Pawbit/windows.yml?branch=main&style=for-the-badge&label=build"></a>
+  <a href="https://github.com/uralskyslon/Pawbit/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7bc8b5?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/uralskyslon/Pawbit/releases/latest"><strong>Скачать Pawbit</strong></a>
+  · <a href="#как-выглядит">Скриншоты</a>
+  · <a href="#пользовательские-коллекции">Свои паки</a>
+</p>
+
+**Pawbit 0.11** — локальный пиксельный компаньон Пуф для Windows и Android. Он создан как лёгкое фоновое приложение: без тяжёлого облачного клиента, обязательного аккаунта и постоянной синхронизации. Архитектура и сборки оптимизированы под низкую нагрузку на процессор и память; фактическое потребление зависит от устройства и включённых функций.
+
 
 ## Как выглядит
 
@@ -14,8 +30,11 @@
 
 Изображение Windows получено из рендера меню с демонстрационными данными. Android показан в виде макета интерфейса и виджетов.
 
-## Новое в 0.10
+## Новое в 0.11
 
+- Переработаны размеры и читаемость интерфейса Windows и Android: больше текст, понятнее карточки и меньше визуального шума.
+- Исправлена реакция Пуфа: анимация после клика одноразовая и больше не зацикливается.
+- Исправлено раскрытие кейсов: содержимое награды скрыто во время прокрутки и показывается после её завершения.
 - Обновлены анимации Пуфа и сундуков, интерфейс стал дружелюбнее.
 - Добавлены пять уровней редкости и тематические коллекции предметов.
 - Открытие сундука сопровождается анимированной прокруткой и экраном итоговой награды.
