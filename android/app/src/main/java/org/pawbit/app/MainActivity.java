@@ -135,7 +135,6 @@ public final class MainActivity extends Activity {
             if(puff!=null) puff.pat();
         }
     }
-    }
     private TextView mood, petStatus;
     private int mix(int a,int b,int percent) {
         int c=0xff000000;
