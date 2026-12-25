@@ -339,50 +339,21 @@ pub fn render_custom(base: u32, accent: u32, pattern: u8, pose: usize) -> Vec<u3
     pixels
 }
 
-/// Render an optional bow, sprout or crown over the base character.
+/// Return one of the original raster decorations as a transparent RGBA layer.
+pub fn render_decor_asset(id: usize) -> Vec<u32> {
+    crate::raster::decoration(id)
+}
+
+/// Composite a raster decoration over the character. IDs are one-based; zero means none.
 pub fn render_accessorized(skin: u32, pose: usize, accessory: u32) -> Vec<Color> {
-    let mut c = Canvas {
-        pixels: render(skin, pose),
-    };
-    let edge = rgb(43, 68, 78);
-    match accessory {
-        1 => {
-            let pink = rgb(243, 135, 164);
-            let light = rgb(255, 190, 207);
-            for x in [54, 72] {
-                c.round(x, 15, 17, 15, 5, edge);
-                c.round(x + 2, 17, 13, 11, 3, pink);
-                c.ellipse(x + 3, 18, 7, 4, light);
-            }
-            c.ellipse(65, 17, 10, 11, edge);
-            c.ellipse(67, 19, 6, 7, light);
+    let mut pixels = render(skin, pose);
+    if accessory > 0 {
+        let overlay = render_decor_asset((accessory - 1) as usize);
+        for (pixel, item) in pixels.iter_mut().zip(overlay) {
+            if item != 0 { *pixel = item; }
         }
-        2 => {
-            let green = rgb(82, 171, 105);
-            let light = rgb(154, 222, 125);
-            c.line(70, 24, 70, 10, 5, edge);
-            c.line(70, 24, 70, 10, 2, green);
-            c.ellipse(54, 5, 17, 12, edge);
-            c.ellipse(56, 7, 13, 8, green);
-            c.ellipse(70, 2, 17, 12, edge);
-            c.ellipse(72, 4, 13, 8, light);
-        }
-        3 => {
-            let gold = rgb(249, 183, 70);
-            let light = rgb(255, 224, 123);
-            c.round(56, 14, 29, 13, 3, edge);
-            c.round(58, 16, 25, 9, 2, gold);
-            for (x, y) in [(58, 7), (69, 4), (80, 7)] {
-                c.line(x, y, x + if x < 70 { 4 } else { -4 }, 18, 5, edge);
-                c.line(x, y + 1, x + if x < 70 { 4 } else { -4 }, 18, 2, gold);
-                c.ellipse(x - 2, y - 2, 5, 5, edge);
-                c.ellipse(x - 1, y - 1, 3, 3, light);
-            }
-            c.ellipse(68, 18, 5, 5, light);
-        }
-        _ => {}
     }
-    c.pixels
+    pixels
 }
 
 #[cfg(test)]
