@@ -13,7 +13,7 @@ The primary value is emotional attachment: a small companion that lives alongsid
 - Platforms: Windows and Android.
 - Distribution: open.
 - Active companions: one at a time.
-- Creator: simple editor inside Pawbit plus a separate advanced Pawbit Creator.
+- Creator: a completely separate Pawbit Creator application and Git repository; Pawbit only imports exported packs.
 - Cloud: out of scope for now.
 - Needs: gentle; no death, starvation, punishment, or pressure to check in.
 - Sharing: local ZIP/file exchange only; no hosted marketplace in the first release.
@@ -56,11 +56,11 @@ The primary value is emotional attachment: a small companion that lives alongsid
 - User packs are data-only; no executable scripts or arbitrary native code.
 - Local sharing through files; no account or online catalog.
 
-## Creator
-- In-app Creator: simple color, layer, accessory, and preview controls.
-- Standalone Pawbit Creator: sprite-sheet and PNG import, animation timeline, frame preview, pack validation, and ZIP export.
+## Pack compatibility
+- Pawbit imports validated ZIP packs created by external tools, including the independent Pawbit Creator project.
+- Pawbit contains only the runtime pack reader and validator; it does not embed an editor, creator UI, or creator dependencies.
+- The pack format is a documented interchange contract. The Creator implementation is maintained in a separate repository and released independently.
 - PNG assets use transparent backgrounds and documented canvas/anchor dimensions.
-- Runtime validates dimensions, file sizes, frame counts, identifiers, and pack references before loading assets.
 
 ## Local data and privacy
 - No cloud account, remote database, analytics, or telemetry in the current scope.
