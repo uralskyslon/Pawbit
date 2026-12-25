@@ -18,7 +18,7 @@ mod desktop {
         ptr::{null, null_mut},
         time::Instant,
     };
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, SetCapture};
     use windows_sys::Win32::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM},
         Graphics::Gdi::*,
@@ -30,6 +30,7 @@ mod desktop {
     const SAVE: usize = 2;
     const SLEEP: usize = 3;
     const HEADER: usize = 8;
+    const INPUT_POLL: usize = 9;
     const CLASS: &str = "PawbitDesktopPuff";
 
     struct Drag {
@@ -58,6 +59,7 @@ mod desktop {
         notice: u64,
         reward: Option<(Kind, usize)>,
         held_keys: [bool; 256],
+        held_mouse: [bool; 5],
         catalog: Catalog,
         custom_skin: Option<String>,
         custom_theme: Option<String>,
@@ -242,6 +244,7 @@ mod desktop {
             notice: 0,
             reward: None,
             held_keys: [false; 256],
+            held_mouse: [false; 5],
             catalog,
             custom_skin: None,
             custom_theme: None,
@@ -593,74 +596,37 @@ mod desktop {
         }
         schedule_save(hwnd);
     }
+    /// Poll global input at a short interval, including while the pet window is hidden.
     unsafe fn register_input(hwnd: HWND, enable: bool) -> bool {
-        let flags = if enable {
-            RIDEV_INPUTSINK
+        if enable {
+            SetTimer(hwnd, INPUT_POLL, 12, None) != 0
         } else {
-            RIDEV_REMOVE
-        };
-        let target = if enable { hwnd } else { null_mut() };
-        let devices = [
-            RAWINPUTDEVICE {
-                usUsagePage: 1,
-                usUsage: 2,
-                dwFlags: flags,
-                hwndTarget: target,
-            },
-            RAWINPUTDEVICE {
-                usUsagePage: 1,
-                usUsage: 6,
-                dwFlags: flags,
-                hwndTarget: target,
-            },
-        ];
-        RegisterRawInputDevices(
-            devices.as_ptr(),
-            devices.len() as u32,
-            size_of::<RAWINPUTDEVICE>() as u32,
-        ) != 0
+            KillTimer(hwnd, INPUT_POLL);
+            with(|a| {
+                a.held_keys.fill(false);
+                a.held_mouse.fill(false);
+            });
+            true
+        }
     }
-    unsafe fn raw_input(hwnd: HWND, l: LPARAM) {
-        if !with(|a| a.global).unwrap_or(false) {
-            return;
-        }
-        let mut raw: RAWINPUT = zeroed();
-        let mut len = size_of::<RAWINPUT>() as u32;
-        let n = GetRawInputData(
-            l as HRAWINPUT,
-            RID_INPUT,
-            &mut raw as *mut _ as *mut c_void,
-            &mut len,
-            size_of::<RAWINPUTHEADER>() as u32,
-        );
-        if n == u32::MAX {
-            return;
-        }
-        // Only down/up status is used. Key identities and pointer coordinates are never saved.
-        let count = match raw.header.dwType {
-            RIM_TYPEKEYBOARD => {
-                let key = raw.data.keyboard.VKey as usize;
-                let down = raw.data.keyboard.Flags & 1 == 0;
-                if key >= 256 {
-                    0
-                } else {
-                    with(|a| {
-                        let fresh = down && !a.held_keys[key];
-                        a.held_keys[key] = down;
-                        fresh as u32
-                    })
-                    .unwrap_or(0)
-                }
+    unsafe fn poll_global_input(hwnd: HWND) {
+        if !with(|a| a.global).unwrap_or(false) { return; }
+        let mouse_vk = [0x01u32, 0x02, 0x04, 0x05, 0x06];
+        let mut count = 0u32;
+        with(|a| {
+            for (i, vk) in mouse_vk.iter().enumerate() {
+                let down = (GetAsyncKeyState(*vk as i32) as u16 & 0x8000) != 0;
+                if down && !a.held_mouse[i] { count += 1; }
+                a.held_mouse[i] = down;
             }
-            RIM_TYPEMOUSE => {
-                let f = raw.data.mouse.Anonymous.Anonymous.usButtonFlags;
-                (f & (0x0001 | 0x0004 | 0x0010 | 0x0040 | 0x0100)).count_ones()
+            for vk in 1usize..256 {
+                if matches!(vk, 1 | 2 | 4 | 5 | 6) { continue; }
+                let down = (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0;
+                if down && !a.held_keys[vk] { count += 1; }
+                a.held_keys[vk] = down;
             }
-            _ => 0,
-        };
-        for _ in 0..count {
-            tap(hwnd);
-        }
+        });
+        for _ in 0..count { tap(hwnd); }
     }
     unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         match msg {
@@ -696,10 +662,6 @@ mod desktop {
                     _ => {}
                 }
                 0
-            }
-            WM_INPUT => {
-                raw_input(hwnd, l);
-                return DefWindowProcW(hwnd, msg, w, l);
             }
             WM_LBUTTONDOWN => {
                 let scale = with(|a| a.scale).unwrap_or(2);
@@ -801,6 +763,9 @@ mod desktop {
                         refresh_chests(hwnd);
                         draw(hwnd);
                     }
+                    INPUT_POLL => {
+                        poll_global_input(hwnd);
+                    }
                     ANIM => {
                         let finish = with(|a| {
                             a.pose = match a.pose {
@@ -848,6 +813,7 @@ mod desktop {
                 KillTimer(hwnd, SAVE);
                 KillTimer(hwnd, SLEEP);
                 KillTimer(hwnd, HEADER);
+                KillTimer(hwnd, INPUT_POLL);
                 if with(|a| a.global).unwrap_or(false) {
                     register_input(hwnd, false);
                 }

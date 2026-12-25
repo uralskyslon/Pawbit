@@ -67,9 +67,8 @@ pub fn decoration(id: usize) -> Vec<u32> {
     scale_sprite(&decode_runs(fields[7]), palette)
 }
 
-/// Convert a full-frame sprite into a compact, transparent headwear layer.
-/// The source atlas uses 36x28 full-canvas sprites; drawing those at native size
-/// covers the pet. Fit the non-transparent bounds into an 88x22 area above the tuft.
+/// Fit headwear into a small slot above the tuft without distorting its aspect ratio.
+/// The atlas image is a full-frame 36x28 sprite, not a 4x-scaled overlay.
 pub fn headwear_layer(source: &[u32]) -> Vec<u32> {
     let mut out = vec![0; art::WIDTH * art::HEIGHT];
     if source.len() != art::WIDTH * art::HEIGHT { return out; }
@@ -90,12 +89,13 @@ pub fn headwear_layer(source: &[u32]) -> Vec<u32> {
     if min_x > max_x || min_y > max_y { return out; }
     let src_w = max_x - min_x + 1;
     let src_h = max_y - min_y + 1;
-    const TARGET_W: usize = 88;
-    const TARGET_H: usize = 22;
-    let dst_w = src_w.min(TARGET_W);
-    let dst_h = src_h.min(TARGET_H);
+    const MAX_W: usize = 48;
+    const MAX_H: usize = 36;
+    let scale_milli = (MAX_W * 1000 / src_w).min(MAX_H * 1000 / src_h);
+    let dst_w = (src_w * scale_milli / 1000).max(1);
+    let dst_h = (src_h * scale_milli / 1000).max(1);
     let left = (art::WIDTH - dst_w) / 2;
-    let top = 20usize.saturating_sub(dst_h);
+    let top = 24usize.saturating_sub(dst_h);
     for y in 0..dst_h {
         for x in 0..dst_w {
             let sx = min_x + x * src_w / dst_w;
