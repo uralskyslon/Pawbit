@@ -400,11 +400,20 @@ mod desktop {
         let header = pawbit::ui::widget_header(remaining, theme, notice > now);
         // Keep the reward hidden during the roll; reveal it only in the result panel.
         if decor > 0 {
-            let mut s = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
-            s.icon(57, 0, decor as usize - 1, 1);
-            for (p, overlay) in pixels.iter_mut().zip(s.pixels) {
-                if overlay != 0 {
-                    *p = overlay;
+            // Accessories are head-worn items, not full-body overlays.
+            // Draw the 24px catalog icon at 2/3 size and anchor it above Puff's tuft.
+            let mut source = pawbit::ui::Surface::new(24, 24);
+            source.icon(0, 0, decor as usize - 1, 1);
+            let (left, top, size) = (64usize, 1usize, 16usize);
+            for y in 0..size {
+                for x in 0..size {
+                    let color = source.pixels[(y * 24 / size) * 24 + x * 24 / size];
+                    if color != 0 {
+                        let target = (top + y) * art::WIDTH + left + x;
+                        if target < pixels.len() {
+                            pixels[target] = color;
+                        }
+                    }
                 }
             }
         }
