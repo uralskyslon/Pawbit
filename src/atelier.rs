@@ -1,4 +1,4 @@
-//! Procedural raster collection for the mobile edition.
+//! Embedded raster collection for the mobile edition.
 use crate::{art, sdk, ui};
 
 pub const SKINS: usize = 256;
