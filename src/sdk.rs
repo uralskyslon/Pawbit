@@ -145,11 +145,13 @@ pub fn render_item(item: &Item, pose: usize) -> Vec<u32> {
 }
 /// Hat layer in character coordinates, shared with the desktop renderer.
 pub fn render_hat(item: &Item) -> Vec<u32> {
-    if item.sprite.is_some() {
-        return render_item(item, 0);
-    }
-    // Built-in and legacy custom hats use the same embedded raster silhouettes.
-    crate::raster::hat(item.pattern as usize, item.base, item.accent)
+    let full_frame = if item.sprite.is_some() {
+        render_item(item, 0)
+    } else {
+        // Built-in and legacy custom hats use the embedded raster silhouettes.
+        crate::raster::hat(item.pattern as usize, item.base, item.accent)
+    };
+    crate::raster::headwear_layer(&full_frame)
 }
 
 pub fn scan(root: &Path) -> Catalog {

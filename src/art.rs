@@ -348,7 +348,7 @@ pub fn render_decor_asset(id: usize) -> Vec<u32> {
 pub fn render_accessorized(skin: u32, pose: usize, accessory: u32) -> Vec<Color> {
     let mut pixels = render(skin, pose);
     if accessory > 0 {
-        let overlay = render_decor_asset((accessory - 1) as usize);
+        let overlay = crate::raster::headwear_layer(&render_decor_asset((accessory - 1) as usize));
         for (pixel, item) in pixels.iter_mut().zip(overlay) {
             if item != 0 { *pixel = item; }
         }
