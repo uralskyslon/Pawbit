@@ -12,6 +12,8 @@ use pawbit::{
 use std::sync::{Mutex, OnceLock};
 mod mobile;
 use pawbit::atelier;
+use pawbit::pet::{Interaction, PetKind, PetState};
+use std::time::{SystemTime, UNIX_EPOCH};
 #[no_mangle]
 pub extern "system" fn Java_org_pawbit_app_Core_decorLayer(
     env: JNIEnv,
@@ -219,6 +221,7 @@ struct State {
     game: Game,
     collection: Collection,
     mobile: mobile::Mobile,
+    pet: PetState,
 }
 impl State {
     fn mobile_reward(&mut self, now: u64, rare: bool, cost: u64) -> Option<usize> {
@@ -256,27 +259,65 @@ pub extern "system" fn Java_org_pawbit_app_Core_load(mut env: JNIEnv, _: JClass,
         .next()
         .and_then(mobile::Mobile::decode)
         .unwrap_or_default();
+    let mut pet = lines.next().and_then(PetState::decode).unwrap_or_default();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    pet.advance(now);
     *state().lock().unwrap() = State {
         game,
         collection,
         mobile,
+        pet,
     };
 }
 #[no_mangle]
 pub extern "system" fn Java_org_pawbit_app_Core_snapshot(env: JNIEnv, _: JClass) -> jstring {
     let s = state().lock().unwrap();
     env.new_string(format!(
-        "{}\n{}\n{}",
+        "{}\n{}\n{}\n{}",
         s.game.encode(),
         s.collection.encode(),
-        s.mobile.encode()
+        s.mobile.encode(),
+        s.pet.encode()
     ))
     .map(|s| s.into_raw())
     .unwrap_or(std::ptr::null_mut())
 }
 #[no_mangle]
 pub extern "system" fn Java_org_pawbit_app_Core_tap(_: JNIEnv, _: JClass) {
-    state().lock().unwrap().game.tap();
+    let mut s = state().lock().unwrap();
+    s.game.tap();
+    s.pet.interact(Interaction::Pet);
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_petGet(_: JNIEnv, _: JClass, field: jint) -> jlong {
+    let s = state().lock().unwrap();
+    match field {
+        0 => s.pet.fullness as i64,
+        1 => s.pet.energy as i64,
+        2 => s.pet.bond as i64,
+        3 => s.pet.experience as i64,
+        4 => match s.pet.kind { PetKind::Puff => 0, PetKind::Tappy => 1 },
+        5 => match s.pet.mood() { pawbit::pet::PetMood::Happy => 0, pawbit::pet::PetMood::Content => 1, pawbit::pet::PetMood::Sleepy => 2, pawbit::pet::PetMood::Hungry => 3 },
+        _ => -1,
+    }
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_petInteract(_: JNIEnv, _: JClass, action: jint) -> jint {
+    let interaction = match action {
+        0 => Interaction::Pet,
+        1 => Interaction::Feed,
+        2 => Interaction::Play,
+        3 => Interaction::Rest,
+        _ => return 0,
+    };
+    state().lock().unwrap().pet.interact(interaction);
+    1
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_petSetKind(_: JNIEnv, _: JClass, kind: jint) -> jint {
+    let kind = match kind { 0 => PetKind::Puff, 1 => PetKind::Tappy, _ => return 0 };
+    state().lock().unwrap().pet.set_kind(kind);
+    1
 }
 #[no_mangle]
 pub extern "system" fn Java_org_pawbit_app_Core_get(_: JNIEnv, _: JClass, field: jint) -> jlong {
