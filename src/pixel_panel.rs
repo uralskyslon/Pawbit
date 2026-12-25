@@ -550,7 +550,7 @@ unsafe fn paint(hwnd: HWND) {
             s.round(20, 74, 240, 128, 7, blend(theme, 0xff241d35, 1, 2));
             text(&mut labels, 30, 84, "КЕЙС · КОЛЛЕКЦИЯ PAWBIT");
             for i in 0..5 {
-                let x = 28 + i * 45;
+                let x = 28 + i as i32 * 45;
                 let pulse = ((phase / 90 + i * 3) % 4) as u32;
                 let shade = [0xff777b8f, 0xff58a89a, 0xff568bd5, 0xffb16bd4][pulse as usize];
                 s.round(x, 112, 38, 45, 5, shade);
