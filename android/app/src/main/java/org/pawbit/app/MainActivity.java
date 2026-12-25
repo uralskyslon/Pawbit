@@ -18,7 +18,7 @@ import android.widget.*;
 public final class MainActivity extends Activity {
     private int BG=0xff1e2129, CARD=0xff292e39, TEXT=0xffeeeaf0, MUTED=0xffaeb7ca, ACCENT=0xff7897b9;
     private int collectionKind, themeColor;
-    private static final String[] TABS={"Играть","Скины","Декор","Темы","Сундуки","Настройки","Ателье"};
+    private static final String[] TABS={"Играть","Скины","Декор","Темы","Сундуки","Настройки","Ателье","Мои скины"};
     private static final String[] SKINS={"Графит","Лаванда","Мёд","Лазурь","Сумерки","Туман","Рубин","Лес","Аметист","Океан","Коралл","Мох","Пыльца","Кобальт","Орхидея","Слива","Нефрит","Лагуна","Гранат","Олива","Карамель","Сапфир","Ирис","Ягода","Сиринь","Бирюза","Роза","Шалфей","Янтарь","Ночь","Вереск","Вишня"};
     private static final String[] DECOR={"Бант","Росток","Корона","Камень","Фонарь","Медальон","Молоточек","Перо","Розетка","Клевер","Диадема","Опал","Маяк","Камея","Киянка","Перо льда","Шляпа","Побег","Венец","Рубин","Светляк","Амулет","Молот луны","Перо зари"};
     private static final String[] THEMES={"Коралл","Роза","Лагуна","Корица","Ночь","Лес","Гранат","Лёд","Песок","Ирис","Мята","Слива"};
@@ -95,6 +95,7 @@ public final class MainActivity extends Activity {
             if (Core.get(6)>now || Core.get(7)>now) handler.postDelayed(tick,1000);
         }
         else if(page==6) atelierPage();
+        else if(page==7) mySkinsPage();
         else settingsPage();
     }
     private void gamePage() {
@@ -182,6 +183,55 @@ public final class MainActivity extends Activity {
         add(body,pages,-1,44,4);
     }
     private String collectionKindName() {return new String[]{"Скины","Шляпы","Темы"}[collectionKind];}
+    private void mySkinsPage() {
+        java.util.ArrayList<Integer> entries=new java.util.ArrayList<>();
+        for(int i=0;i<SKINS.length;i++) if(Core.owned(0,i)!=0) entries.add(i);
+        for(int i=0;i<256;i++) if(Core.mobileGet(1000+i)!=0) entries.add(1000+i);
+        add(body,label("Открытые скины · "+entries.size(),14,MUTED),-1,32,5);
+        int end=Math.min(entries.size(),offset+8);
+        for(int i=offset;i<end;i+=2) {
+            LinearLayout row=new LinearLayout(this);
+            for(int j=i;j<Math.min(end,i+2);j++) {
+                final int entry=entries.get(j);
+                final boolean mobile=entry>=1000;
+                final int id=mobile?entry-1000:entry;
+                LinearLayout card=new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER);
+                card.setPadding(dp(6),dp(5),dp(6),dp(5));
+                card.setBackground(box(CARD,10));
+                ImageView image=new ImageView(this);
+                if(mobile) image.setImageBitmap(android.graphics.Bitmap.createBitmap(
+                    Core.mobileFrame(id,0),144,112,android.graphics.Bitmap.Config.ARGB_8888));
+                else image.setImageBitmap(GameStore.preview(id));
+                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                add(card,image,-1,76,2);
+                boolean selected=mobile?Core.mobileGet(0)==id:
+                    Core.mobileGet(0)<0 && Core.get(3)==id;
+                String name=mobile?Core.mobileName(id):SKINS[id];
+                TextView title=label(name+(selected?" · ✓":""),12,selected?TEXT:MUTED);
+                title.setGravity(Gravity.CENTER);
+                add(card,title,-1,34,0);
+                card.setOnClickListener(v->{
+                    if(mobile) {
+                        if(GameStore.mobileSelect(this,id)) render();
+                    } else if(GameStore.select(this,0,id)) {
+                        GameStore.clearCustom(0);
+                        render();
+                    }
+                });
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(122),1);
+                lp.setMargins(0,0,dp(6),dp(6));
+                row.addView(card,lp);
+            }
+            add(body,row,-1,-2,0);
+        }
+        if(entries.isEmpty()) add(body,label("Пока нет открытых скинов. Открой их в коллекции или сундуках.",14,MUTED),-1,-2,8);
+        LinearLayout pages=new LinearLayout(this);
+        if(offset>0) add(pages,button("‹ Назад",false,()->{offset=Math.max(0,offset-8);render();}),-2,38,8);
+        if(end<entries.size()) add(pages,button("Далее ›",false,()->{offset+=8;render();}),-2,38,8);
+        add(body,pages,-1,44,4);
+    }
     private void collectionPage(int kind) {
         String[] names=kind==0?SKINS:kind==1?DECOR:THEMES;
         int end=Math.min(names.length,offset+8);
