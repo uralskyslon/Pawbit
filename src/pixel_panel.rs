@@ -201,6 +201,14 @@ unsafe fn paint(hwnd: HWND) {
             compact(available)
         ),
     );
+    let mood = with(|a| {
+        let now = Instant::now();
+        a.recent_taps
+            .retain(|tap| now.duration_since(*tap) <= ACTIVITY_WINDOW);
+        Mood::from_activity(a.last.elapsed(), a.recent_taps.len()).label()
+    })
+    .unwrap_or("Довольный");
+    text(&mut labels, 150, 56, mood);
     if notice > now() {
         if let Some((kind, id)) = reward {
             let name = match kind {

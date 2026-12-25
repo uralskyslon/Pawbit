@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
 import android.os.SystemClock;
+import java.util.ArrayDeque;
 
 final class GameStore {
     private static SharedPreferences prefs;
@@ -15,6 +16,7 @@ final class GameStore {
     private static boolean refreshPending;
     private static long lastTap;
     private static int streak;
+    private static final ArrayDeque<Long> recentTaps = new ArrayDeque<>();
     private static Runnable moodRefresh;
     static synchronized void init(Context c) {
         if (prefs != null) return;
@@ -27,6 +29,8 @@ final class GameStore {
         long now=SystemClock.elapsedRealtime();
         streak=now-lastTap<750 ? Math.min(streak+1,20) : 1;
         lastTap=now;
+        recentTaps.addLast(now);
+        while(!recentTaps.isEmpty() && now-recentTaps.peekFirst()>8000) recentTaps.removeFirst();
         Core.tap(); save(); schedule(c);
         Context app=c.getApplicationContext();
         if(moodRefresh!=null) handler.removeCallbacks(moodRefresh);
@@ -90,7 +94,7 @@ final class GameStore {
     static synchronized int moodPose() {
         long age=SystemClock.elapsedRealtime()-lastTap;
         if(lastTap==0 || age>30000) return 3;
-        if(age<500 && streak>=4) return 6;
+        if(age<8000 && recentTaps.size()>=4) return 6;
         return age<1500 ? (streak%2==0?2:1) : 0;
     }
     static synchronized String mood() {

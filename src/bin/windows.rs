@@ -5,6 +5,7 @@ mod desktop {
         art,
         collection::{Collection, Kind},
         game::Game,
+        mood::{Mood, ACTIVITY_WINDOW},
         sdk::{self, Catalog, Type as PackType},
     };
     use std::{
@@ -42,6 +43,7 @@ mod desktop {
         frames: Vec<Vec<u32>>,
         pose: usize,
         last: Instant,
+        recent_taps: Vec<Instant>,
         drag: Option<Drag>,
         save_path: PathBuf,
         position: Option<(i32, i32)>,
@@ -222,6 +224,7 @@ mod desktop {
             frames: art,
             pose: 0,
             last: Instant::now(),
+            recent_taps: Vec::new(),
             drag: None,
             save_path: path,
             position,
@@ -575,10 +578,13 @@ mod desktop {
     unsafe fn tap(hwnd: HWND) {
         let waking = with(|a| {
             a.game.tap();
+            let now = Instant::now();
+            a.recent_taps.retain(|tap| now.duration_since(*tap) <= ACTIVITY_WINDOW);
+            a.recent_taps.push(now);
             let next = [1, 2, 4, 6, 7, 2][(a.game.clicks % 6) as usize];
             let waking = a.pose == 3;
             a.pose = next;
-            a.last = Instant::now();
+            a.last = now;
             waking
         })
         .unwrap_or(false);
