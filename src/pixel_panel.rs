@@ -884,7 +884,8 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
 }
 unsafe fn sync_refresh(hwnd: HWND) {
     let ticking = with(|a| {
-        (a.panel_page == 4 && (a.collection.next(false) > now() || a.collection.next(true) > now())) || a.panel_page == 9
+        (a.panel_page == 4 && (a.collection.next(false) > now() || a.collection.next(true) > now()))
+            || (a.panel_page == 9 && a.toast_start.elapsed().as_millis() < 2200)
     })
     .unwrap_or(false);
     if ticking {
