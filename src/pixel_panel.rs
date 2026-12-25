@@ -291,7 +291,7 @@ unsafe fn paint(hwnd: HWND) {
                     &mut labels,
                     x + 34,
                     y + 3,
-                    name.chars().take(12).collect::<String>(),
+                    name.chars().take(10).collect::<String>(),
                 );
                 let status = if equipped {
                     "Выбрано".into()
@@ -302,10 +302,9 @@ unsafe fn paint(hwnd: HWND) {
                 } else {
                     "Сундук".into()
                 };
-                let (rarity, rarity_color, collection) = rarity_meta(id + page * 3);
+                let (_rarity, rarity_color, _collection) = rarity_meta(id + page * 3);
                 s.round(x + 34, y + 34, 4, 4, 2, rarity_color);
-                text(&mut labels, x + 41, y + 21, format!("{} · {}", rarity, collection.chars().take(9).collect::<String>()));
-                let _ = status;
+                text(&mut labels, x + 34, y + 21, status.chars().take(10).collect::<String>());
             }
             if count > 6 {
                 s.round(10, 218, 40, 22, 4, pale);
