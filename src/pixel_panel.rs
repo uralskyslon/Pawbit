@@ -275,8 +275,16 @@ unsafe fn paint(hwnd: HWND) {
                 );
                 if page <= 1 {
                     s.skin_preview(x + 3, y + 9, id as u32);
+                } else if page == 2 {
+                    let pixels = art::render_decor_asset(id);
+                    for yy in 0..22 {
+                        for xx in 0..28 {
+                            let col = pixels[(8 + yy * 4) * art::WIDTH + 15 + xx * 4];
+                            if col != 0 { s.rect(x + 3 + xx as i32, y + 8 + yy as i32, 1, 1, col); }
+                        }
+                    }
                 } else {
-                    s.icon(x + 4, y + 8, id, if page == 2 { 1 } else { 2 });
+                    s.icon(x + 4, y + 8, id, 2);
                 }
                 let name = match page {
                     0 | 1 => SKIN_LABELS[id],
