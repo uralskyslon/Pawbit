@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const CLASS_NAME: &str = "PawbitPixelPanel";
 const W: i32 = 280;
 const H: i32 = 250;
-const SCALE: i32 = 1;
+const SCALE: i32 = 2;
 const REFRESH: usize = 31;
 const EDGE: u32 = 0xff9b6269;
 const SKIN_LABELS: [&str; 32] = [
@@ -204,6 +204,7 @@ unsafe fn paint(hwnd: HWND) {
                 pale
             },
         );
+        // Icons keep the compact tab rail readable at the enlarged panel scale.
         let _ = t;
         s.icon(
             x + 4,
@@ -238,16 +239,6 @@ unsafe fn paint(hwnd: HWND) {
     })
     .unwrap_or("Довольный");
     text(&mut labels, 150, 56, mood);
-    if notice > now() {
-        if let Some((kind, id)) = reward {
-            let name = match kind {
-                Kind::Skin => SKIN_LABELS[id],
-                Kind::Decor => DECOR_LABELS[id],
-                Kind::Theme => THEME_LABELS[id],
-            };
-            text(&mut labels, 12, 222, format!("Получено: {}", name));
-        }
-    }
     match page {
         0..=3 => {
             let count = match page {
