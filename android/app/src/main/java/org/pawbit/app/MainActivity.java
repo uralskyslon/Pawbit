@@ -118,9 +118,24 @@ public final class MainActivity extends Activity {
         add(body,card,-1,-2,8);
         mood=label("Настроение · "+GameStore.mood(),14,MUTED);
         add(body,mood,-1,36,6);
-        add(body,label("Нажми на карточку Пуфа",14,MUTED),-1,-2,8);
+        petStatus=label(GameStore.petSummary(),13,MUTED);
+        add(body,petStatus,-1,34,4);
+        LinearLayout care=new LinearLayout(this);
+        add(care,button("Покормить",false,()->care(1)),-2,40,6);
+        add(care,button("Поиграть",false,()->care(2)),-2,40,6);
+        add(care,button("Отдых",false,()->care(3)),-2,40,0);
+        add(body,care,-1,44,8);
+        add(body,label("Нажми на Пуфа, чтобы погладить и получить клики. Уход необязателен — питомец не пострадает, если ты занят.",13,MUTED),-1,-2,8);
     }
-    private TextView mood;
+    private void care(int action) {
+        if(GameStore.care(this,action)) {
+            petStatus.setText(GameStore.petSummary());
+            mood.setText("Настроение · "+GameStore.mood());
+            if(puff!=null) puff.pat();
+        }
+    }
+    }
+    private TextView mood, petStatus;
     private int mix(int a,int b,int percent) {
         int c=0xff000000;
         for(int shift=0;shift<=16;shift+=8) c|=((((a>>shift)&255)*(100-percent)+((b>>shift)&255)*percent)/100)<<shift;
