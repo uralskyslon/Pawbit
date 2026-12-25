@@ -23,7 +23,7 @@ import android.widget.*;
 public final class MainActivity extends Activity {
     private int BG=0xff151321, CARD=0xff211d31, TEXT=0xfff7f3ff, MUTED=0xffaaa2bd, ACCENT=0xff8b5cf6, BUTTON=0xff2c263d, OUTLINE=0xff403653, SURFACE=0xff191627;
     private int collectionKind, themeColor;
-    private static final String[] TABS={"Питомец","Скины","Декор","Темы","Кейсы","Настройки","Ателье","Коллекция"};
+    private static final String[] TABS={"Питомец","Скины","Декор","Темы","Кейсы","Настройки","Ателье","Мои скины"};
     private static final String[] SKINS={"Графит","Лаванда","Мёд","Лазурь","Сумерки","Туман","Рубин","Лес","Аметист","Океан","Коралл","Мох","Пыльца","Кобальт","Орхидея","Слива","Нефрит","Лагуна","Гранат","Олива","Карамель","Сапфир","Ирис","Ягода","Сиринь","Бирюза","Роза","Шалфей","Янтарь","Ночь","Вереск","Вишня"};
     private static final String[] DECOR={"Бант","Росток","Корона","Камень","Фонарь","Медальон","Молоточек","Перо","Розетка","Клевер","Диадема","Опал","Маяк","Камея","Киянка","Перо льда","Шляпа","Побег","Венец","Рубин","Светляк","Амулет","Молот луны","Перо зари"};
     private static final String[] THEMES={"Коралл","Роза","Лагуна","Корица","Ночь","Лес","Гранат","Лёд","Песок","Ирис","Мята","Слива"};
@@ -436,7 +436,7 @@ public final class MainActivity extends Activity {
             switch(kind) {
                 case 0: path.moveTo(3,11);path.lineTo(12,3);path.lineTo(21,11);path.lineTo(19,11);path.lineTo(19,21);path.lineTo(14,21);path.lineTo(14,15);path.lineTo(10,15);path.lineTo(10,21);path.lineTo(5,21);path.lineTo(5,11);path.close();c.drawPath(path,p);break;
                 case 1: for(int y=4;y<=14;y+=10)for(int x=4;x<=14;x+=10)c.drawRoundRect(x,y,x+6,y+6,1.5f,1.5f,p);break;
-                case 2: path.moveTo(3,15);path.quadTo(12,12,21,15);path.lineTo(20,18);path.lineTo(4,18);path.close();c.drawPath(path,p);c.drawRoundRect(7,5,17,15,2,2,p);line(7,8,17,8);break;
+                case 2: path.moveTo(3,15);path.quadTo(12,12,21,15);path.lineTo(20,18);path.lineTo(4,18);path.close();c.drawPath(path,p);c.drawRoundRect(7,5,17,15,2,2,p);line(c,7,8,17,8);break;
                 case 3: path.moveTo(12,2);path.lineTo(14.5f,9);path.lineTo(22,9);path.lineTo(16,14);path.lineTo(18,22);path.lineTo(12,17);path.lineTo(6,22);path.lineTo(8,14);path.lineTo(2,9);path.lineTo(9.5f,9);path.close();c.drawPath(path,p);break;
                 case 4: c.drawRoundRect(3,8,21,20,2,2,p);path.moveTo(3,9);path.lineTo(7,4);path.lineTo(17,4);path.lineTo(21,9);c.drawPath(path,p);line(c,12,8,12,20);break;
                 case 5: c.drawCircle(12,12,7,p);c.drawCircle(12,12,2.5f,p);for(int a=0;a<8;a++){double t=a*Math.PI/4;line(c,12+(float)Math.cos(t)*9,12+(float)Math.sin(t)*9,12+(float)Math.cos(t)*11,12+(float)Math.sin(t)*11);}break;
