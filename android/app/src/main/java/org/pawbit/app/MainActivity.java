@@ -111,6 +111,7 @@ public final class MainActivity extends Activity {
         card.setOnClickListener(v->{ GameStore.tap(this); puff.pat();
             counter.setText(GameStore.count(Core.get(1))+" кликов");
             mood.setText("Настроение · "+GameStore.mood());
+            petStatus.setText(GameStore.petSummary());
             handler.removeCallbacks(moodTick);
             handler.postDelayed(moodTick,1600);
             handler.postDelayed(moodTick,31000); });
