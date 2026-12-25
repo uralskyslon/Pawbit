@@ -5,8 +5,8 @@ pub struct Surface {
     pub pixels: Vec<u32>,
 }
 pub const THEME_COLORS: [u32; 12] = [
-    0xffd87869, 0xff784d72, 0xff356d70, 0xff80513f, 0xff514b83, 0xff526d44, 0xff854958, 0xff426b92,
-    0xff735c45, 0xff675786, 0xff39776a, 0xff6d515f,
+    0xff8b5cf6, 0xffc084fc, 0xff60a5fa, 0xff5eead4, 0xfff472b6, 0xfffb923c, 0xffa78bfa, 0xff38bdf8,
+    0xff4ade80, 0xfffda4af, 0xfffacc15, 0xff818cf8,
 ];
 pub fn blend(a: u32, b: u32, n: u32, d: u32) -> u32 {
     let mut c = 0xff000000;
