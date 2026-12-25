@@ -118,6 +118,15 @@ pub fn reward_name(kind: Kind, id: usize) -> &'static str {
         Kind::Theme => THEME_LABELS[id],
     }
 }
+fn rarity_meta(seed: usize) -> (&'static str, u32, &'static str) {
+    match seed % 20 {
+        0..=7 => ("Обычная", 0xff8e9aa8, "Домашний уют"),
+        8..=12 => ("Необычная", 0xff65b99a, "Лесные друзья"),
+        13..=16 => ("Редкая", 0xff6d9ee8, "Звёздный сад"),
+        17..=18 => ("Эпическая", 0xffbd83e8, "Сладкие мечты"),
+        _ => ("Легендарная", 0xffffc66d, "Сказочная ночь"),
+    }
+}
 
 pub fn now() -> u64 {
     SystemTime::now()
@@ -302,7 +311,10 @@ unsafe fn paint(hwnd: HWND) {
                 } else {
                     "Сундук".into()
                 };
-                text(&mut labels, x + 34, y + 21, status);
+                let (rarity, rarity_color, collection) = rarity_meta(id + page * 3);
+                s.round(x + 34, y + 34, 4, 4, 2, rarity_color);
+                text(&mut labels, x + 41, y + 21, format!("{} · {}", rarity, collection.chars().take(9).collect::<String>()));
+                let _ = status;
             }
             if count > 6 {
                 s.round(10, 218, 40, 22, 4, pale);
@@ -437,20 +449,11 @@ unsafe fn paint(hwnd: HWND) {
                     y + 3,
                     item.name.chars().take(12).collect::<String>(),
                 );
-                text(
-                    &mut labels,
-                    x + 34,
-                    y + 21,
-                    if locked {
-                        "Сундук"
-                    } else if item.kind == PackType::Skin {
-                        "Скин"
-                    } else if item.kind == PackType::Hat {
-                        "Шляпа"
-                    } else {
-                        "Тема"
-                    },
-                );
+                let seed = item.id.bytes().fold(0usize, |acc, byte| acc.wrapping_mul(31).wrapping_add(byte as usize));
+                let (rarity, rarity_color, collection) = rarity_meta(seed);
+                s.round(x + 34, y + 34, 4, 4, 2, rarity_color);
+                text(&mut labels, x + 41, y + 21, format!("{} · {}", rarity, collection.chars().take(8).collect::<String>()));
+                if locked { text(&mut labels, x + 34, y + 3, "Сундук"); }
             }
             if items.is_empty() {
                 text(&mut labels, 16, 85, "Паки не найдены");
