@@ -561,11 +561,17 @@ unsafe fn paint(hwnd: HWND) {
             s.rect(134, 163, 6, 2, 0xffffe5a6);
             if elapsed.as_millis() < 2200 {
                 text(&mut labels, 56, 178, "Ищем сюрприз для Пуфа…");
-            } else if let Some((kind, id)) = reward {
-                s.round(95, 106, 90, 72, 7, 0xffd5a5ed);
-                if kind == Kind::Skin { s.skin_preview(124, 119, id as u32); }
-                else { s.icon(126, 124, id, 3); }
-                text(&mut labels, 90, 184, reward_name(kind, id));
+            } else {
+                s.round(95, 106, 90, 72, 7, 0xfff0d2f3);
+                if let Some((kind, id)) = reward {
+                    if kind == Kind::Skin { s.skin_preview(124, 119, id as u32); }
+                    else { s.icon(126, 124, id, 3); }
+                    text(&mut labels, 90, 184, reward_name(kind, id));
+                } else {
+                    text(&mut labels, 100, 138, "✦");
+                    let title = with(|a| a.toast_text.clone()).unwrap_or_else(|| "Сюрприз!".into());
+                    text(&mut labels, 82, 184, title.chars().take(18).collect::<String>());
+                }
                 text(&mut labels, 88, 218, "Нажми, чтобы продолжить");
             }
         }
@@ -767,6 +773,7 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
             let rare = x >= 142;
             with(|a| {
                 if a.open_atelier(rare, now()) {
+                    a.panel_page = 9;
                     return;
                 }
                 if let Some(reward) = a.collection.open(a.game.clicks, now(), rare) {
