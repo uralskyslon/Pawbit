@@ -589,9 +589,9 @@ mod desktop {
             let now = Instant::now();
             a.recent_taps.retain(|tap| now.duration_since(*tap) <= ACTIVITY_WINDOW);
             a.recent_taps.push(now);
-            let next = [1, 2, 4, 6, 7, 2][(a.game.clicks % 6) as usize];
             let waking = a.pose == 3;
-            a.pose = next;
+            // A short, readable reaction arc: anticipation → hop → settle.
+            a.pose = 5;
             a.last = now;
             waking
         })
@@ -814,19 +814,18 @@ mod desktop {
                     }
                     ANIM => {
                         let finish = with(|a| {
-                            if a.pose == 5 {
-                                a.pose = 0;
-                                true
-                            } else {
-                                a.pose = 5;
-                                false
-                            }
-                        })
-                        .unwrap_or(true);
+                            a.pose = match a.pose {
+                                5 => 6,
+                                6 => 7,
+                                7 => 6,
+                                _ => 0,
+                            };
+                            a.pose == 0
+                        }).unwrap_or(true);
                         if finish {
                             KillTimer(hwnd, ANIM);
                         } else {
-                            SetTimer(hwnd, ANIM, 65, None);
+                            SetTimer(hwnd, ANIM, 85, None);
                         }
                         draw(hwnd);
                     }
