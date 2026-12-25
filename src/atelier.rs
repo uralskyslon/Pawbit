@@ -140,51 +140,14 @@ pub fn frame(skin: Option<usize>, hat: Option<usize>, pose: usize) -> Vec<u32> {
     pixels
 }
 pub fn hat_layer(id: usize) -> Vec<u32> {
-    if (SKINS..SKINS + HATS).contains(&id) {
-        let n = id - SKINS;
-        let item = sdk::Item {
-            kind: sdk::Type::Hat,
-            id: String::new(),
-            name: String::new(),
-            base: COLORS[n / 8],
-            accent: ui::blend(COLORS[(n / 8 + 5) % 16], 0xffffdfaa, 1, 3),
-            pattern: (n % 16) as u8,
-            sprite: None,
-        };
-        let mut pixels = sdk::render_hat(&item);
-        for (i, p) in pixels.iter_mut().enumerate() {
-            if *p != item.base && *p != item.accent {
-                continue;
-            }
-            let x = i % art::WIDTH;
-            let y = i / art::WIDTH;
-            let stitch = match n % 4 {
-                0 => (x + y) % 7 == 0,
-                1 => x % 6 == 0,
-                2 => y % 4 == 0,
-                _ => (x / 3 + y / 3) % 2 == 0,
-            };
-            *p = ui::blend(
-                *p,
-                0xffffffff,
-                (12usize.saturating_sub(y / 2) + if stitch { 5 } else { 0 }) as u32,
-                100,
-            );
-        }
-        // Widen the brim for the mobile sprites while retaining crisp pixels.
-        let mut wide = vec![0; art::WIDTH * art::HEIGHT];
-        for y in 0..26 {
-            for x in 44..100 {
-                let source_x = 72 + (x as i32 - 72) * 3 / 4;
-                let p = pixels[y * art::WIDTH + source_x as usize];
-                if p != 0 {
-                    wide[y * art::WIDTH + x] = p;
-                }
-            }
-        }
-        return wide;
+    if !(SKINS..SKINS + HATS).contains(&id) {
+        return vec![0; art::WIDTH * art::HEIGHT];
     }
-    vec![0; art::WIDTH * art::HEIGHT]
+    let n = id - SKINS;
+    let base = COLORS[n / 8];
+    let accent = ui::blend(COLORS[(n / 8 + 5) % 16], 0xffffdfaa, 1, 3);
+    // Eight individually illustrated raster silhouettes, each with sixteen material palettes.
+    crate::raster::hat(n % 8, base, accent)
 }
 #[cfg(test)]
 mod tests {
