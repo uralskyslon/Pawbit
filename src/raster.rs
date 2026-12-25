@@ -51,7 +51,7 @@ fn scale_sprite(indices: &[u8], palette: [u32; 6]) -> Vec<u32> {
 
 pub fn decoration(id: usize) -> Vec<u32> {
     let prefix = format!("DECOR|{id}|");
-    let Some(line) = ATLAS.lines().find(|line| line.starts_with(&prefix)) else {
+    let Some(line) = ATLAS.lines().find(|line| line.starts_with(prefix.as_str())) else {
         return vec![0; art::WIDTH * art::HEIGHT];
     };
     let fields = line.split('|').collect::<Vec<_>>();
