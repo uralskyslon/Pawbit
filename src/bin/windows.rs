@@ -17,8 +17,9 @@ mod desktop {
         path::PathBuf,
         ptr::{null, null_mut},
         time::Instant,
+        sync::atomic::{AtomicIsize, Ordering},
     };
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, SetCapture};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
     use windows_sys::Win32::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM},
         Graphics::Gdi::*,
@@ -30,8 +31,10 @@ mod desktop {
     const SAVE: usize = 2;
     const SLEEP: usize = 3;
     const HEADER: usize = 8;
-    const INPUT_POLL: usize = 9;
     const CLASS: &str = "PawbitDesktopPuff";
+    static GLOBAL_HWND: AtomicIsize = AtomicIsize::new(0);
+    static KEYBOARD_HOOK: AtomicIsize = AtomicIsize::new(0);
+    static MOUSE_HOOK: AtomicIsize = AtomicIsize::new(0);
 
     struct Drag {
         cursor: POINT,
@@ -596,37 +599,92 @@ mod desktop {
         }
         schedule_save(hwnd);
     }
-    /// Poll global input at a short interval, including while the pet window is hidden.
+    unsafe extern "system" fn keyboard_hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
+        if code >= 0 {
+            let msg = w as u32;
+            if matches!(msg, WM_KEYDOWN | WM_SYSKEYDOWN | WM_KEYUP | WM_SYSKEYUP) {
+                let info = &*(l as *const KBDLLHOOKSTRUCT);
+                let key = info.vkCode as usize;
+                if key < 256 {
+                    let down = matches!(msg, WM_KEYDOWN | WM_SYSKEYDOWN);
+                    let mut pressed = false;
+                    with(|a| {
+                        pressed = down && !a.held_keys[key];
+                        a.held_keys[key] = down;
+                    });
+                    if pressed {
+                        let hwnd = GLOBAL_HWND.load(Ordering::Relaxed) as HWND;
+                        if !hwnd.is_null() && with(|a| a.global).unwrap_or(false) {
+                            tap(hwnd);
+                        }
+                    }
+                }
+            }
+        }
+        CallNextHookEx(KEYBOARD_HOOK.load(Ordering::Relaxed) as HHOOK, code, w, l)
+    }
+    unsafe extern "system" fn mouse_hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
+        if code >= 0 {
+            let msg = w as u32;
+            let info = &*(l as *const MSLLHOOKSTRUCT);
+            let button = match msg {
+                WM_LBUTTONDOWN | WM_LBUTTONUP => Some(0),
+                WM_RBUTTONDOWN | WM_RBUTTONUP => Some(1),
+                WM_MBUTTONDOWN | WM_MBUTTONUP => Some(2),
+                WM_XBUTTONDOWN | WM_XBUTTONUP => {
+                    Some(if (info.mouseData >> 16) as u16 == XBUTTON1 { 3 } else { 4 })
+                }
+                _ => None,
+            };
+            if let Some(index) = button {
+                let down = matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN);
+                let mut pressed = false;
+                with(|a| {
+                    pressed = down && !a.held_mouse[index];
+                    a.held_mouse[index] = down;
+                });
+                if pressed {
+                    let hwnd = GLOBAL_HWND.load(Ordering::Relaxed) as HWND;
+                    if !hwnd.is_null() && with(|a| a.global).unwrap_or(false) {
+                        tap(hwnd);
+                    }
+                }
+            }
+        }
+        CallNextHookEx(MOUSE_HOOK.load(Ordering::Relaxed) as HHOOK, code, w, l)
+    }
+    /// Low-level hooks receive every global input event, including clicks shorter than a polling interval.
     unsafe fn register_input(hwnd: HWND, enable: bool) -> bool {
         if enable {
-            SetTimer(hwnd, INPUT_POLL, 12, None) != 0
+            GLOBAL_HWND.store(hwnd as isize, Ordering::Relaxed);
+            let module = GetModuleHandleW(null());
+            let keyboard = SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_hook), module, 0);
+            if keyboard.is_null() {
+                GLOBAL_HWND.store(0, Ordering::Relaxed);
+                return false;
+            }
+            KEYBOARD_HOOK.store(keyboard as isize, Ordering::Relaxed);
+            let mouse = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), module, 0);
+            if mouse.is_null() {
+                UnhookWindowsHookEx(keyboard);
+                KEYBOARD_HOOK.store(0, Ordering::Relaxed);
+                GLOBAL_HWND.store(0, Ordering::Relaxed);
+                return false;
+            }
+            MOUSE_HOOK.store(mouse as isize, Ordering::Relaxed);
+            true
         } else {
-            KillTimer(hwnd, INPUT_POLL);
+            let keyboard = KEYBOARD_HOOK.swap(0, Ordering::Relaxed) as HHOOK;
+            let mouse = MOUSE_HOOK.swap(0, Ordering::Relaxed) as HHOOK;
+            if !keyboard.is_null() { UnhookWindowsHookEx(keyboard); }
+            if !mouse.is_null() { UnhookWindowsHookEx(mouse); }
+            GLOBAL_HWND.store(0, Ordering::Relaxed);
             with(|a| {
                 a.held_keys.fill(false);
                 a.held_mouse.fill(false);
             });
             true
         }
-    }
-    unsafe fn poll_global_input(hwnd: HWND) {
-        if !with(|a| a.global).unwrap_or(false) { return; }
-        let mouse_vk = [0x01u32, 0x02, 0x04, 0x05, 0x06];
-        let mut count = 0u32;
-        with(|a| {
-            for (i, vk) in mouse_vk.iter().enumerate() {
-                let down = (GetAsyncKeyState(*vk as i32) as u16 & 0x8000) != 0;
-                if down && !a.held_mouse[i] { count += 1; }
-                a.held_mouse[i] = down;
-            }
-            for vk in 1usize..256 {
-                if matches!(vk, 1 | 2 | 4 | 5 | 6) { continue; }
-                let down = (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0;
-                if down && !a.held_keys[vk] { count += 1; }
-                a.held_keys[vk] = down;
-            }
-        });
-        for _ in 0..count { tap(hwnd); }
     }
     unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         match msg {
@@ -763,9 +821,6 @@ mod desktop {
                         refresh_chests(hwnd);
                         draw(hwnd);
                     }
-                    INPUT_POLL => {
-                        poll_global_input(hwnd);
-                    }
                     ANIM => {
                         let finish = with(|a| {
                             a.pose = match a.pose {
@@ -813,7 +868,6 @@ mod desktop {
                 KillTimer(hwnd, SAVE);
                 KillTimer(hwnd, SLEEP);
                 KillTimer(hwnd, HEADER);
-                KillTimer(hwnd, INPUT_POLL);
                 if with(|a| a.global).unwrap_or(false) {
                     register_input(hwnd, false);
                 }
