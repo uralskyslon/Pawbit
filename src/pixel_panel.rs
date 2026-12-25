@@ -140,6 +140,65 @@ fn handle() -> HWND {
 fn text(s: &mut Vec<(i32, i32, String)>, x: i32, y: i32, v: impl Into<String>) {
     s.push((x, y, v.into()));
 }
+const TAB_SHORT: [&str; 8] = ["Маг", "Скин", "Дек", "Тем", "Кейс", "Опц", "Пак", "Мои"];
+
+fn tab_icon(s: &mut Surface, x: i32, y: i32, tab: usize, active: bool) {
+    let ink = 0xffe9e2f5;
+    let tint = if active { 0xffffd18a } else { 0xffb7a9d2 };
+    match tab {
+        0 => { // shop awning
+            s.rect(x + 2, y + 1, 12, 3, tint);
+            s.rect(x + 1, y + 4, 14, 2, ink);
+            s.rect(x + 3, y + 6, 10, 6, tint);
+            s.rect(x + 5, y + 7, 2, 5, 0xff51416f);
+            s.rect(x + 10, y + 7, 2, 5, 0xff51416f);
+        }
+        1 => { // pet face
+            s.rect(x + 2, y + 2, 4, 4, tint);
+            s.rect(x + 10, y + 2, 4, 4, tint);
+            s.round(x + 3, y + 4, 10, 9, 3, ink);
+            s.rect(x + 6, y + 7, 1, 2, 0xff51416f);
+            s.rect(x + 10, y + 7, 1, 2, 0xff51416f);
+        }
+        2 => { // crown / decor
+            s.rect(x + 2, y + 8, 12, 4, tint);
+            s.rect(x + 3, y + 5, 2, 4, ink);
+            s.rect(x + 7, y + 2, 2, 7, ink);
+            s.rect(x + 11, y + 5, 2, 4, ink);
+        }
+        3 => { // palette
+            s.round(x + 2, y + 2, 12, 10, 4, tint);
+            s.rect(x + 5, y + 4, 2, 2, 0xff51416f);
+            s.rect(x + 9, y + 4, 2, 2, 0xff51416f);
+            s.rect(x + 6, y + 8, 2, 2, 0xff51416f);
+        }
+        4 => { // chest
+            s.rect(x + 2, y + 5, 12, 7, tint);
+            s.rect(x + 1, y + 3, 14, 3, ink);
+            s.rect(x + 7, y + 6, 2, 4, 0xff51416f);
+        }
+        5 => { // settings sliders
+            s.rect(x + 2, y + 3, 12, 2, ink);
+            s.rect(x + 2, y + 7, 12, 2, ink);
+            s.rect(x + 2, y + 11, 12, 2, ink);
+            s.rect(x + 5, y + 2, 3, 4, tint);
+            s.rect(x + 9, y + 6, 3, 4, tint);
+            s.rect(x + 4, y + 10, 3, 4, tint);
+        }
+        6 => { // pack / folder
+            s.rect(x + 2, y + 4, 12, 9, tint);
+            s.rect(x + 3, y + 2, 5, 3, ink);
+            s.rect(x + 7, y + 7, 2, 4, 0xff51416f);
+        }
+        _ => { // owned collection / star
+            s.rect(x + 7, y + 1, 2, 5, tint);
+            s.rect(x + 3, y + 5, 10, 2, tint);
+            s.rect(x + 4, y + 7, 3, 5, ink);
+            s.rect(x + 9, y + 7, 3, 5, ink);
+        }
+    }
+}
+
 fn compact(n: u64) -> String {
     for (unit, suffix) in [(1_000_000_000u64, "B"), (1_000_000, "M"), (1_000, "K")] {
         if n >= unit {
@@ -186,36 +245,22 @@ unsafe fn paint(hwnd: HWND) {
     );
     text(&mut labels, 258, 7, "×");
     s.round(250, 4, 22, 21, 4, EDGE);
-    for (i, t) in TABS.iter().enumerate() {
+    for (i, _t) in TABS.iter().enumerate() {
         let x = 8 + i as i32 * 33;
         s.round(
             x,
-            32,
+            30,
             31,
-            19,
-            3,
+            24,
+            4,
             if page == i {
                 blend(theme, 0xffffffff, 1, 3)
             } else {
                 pale
             },
         );
-        // Icons keep the compact tab rail readable at the enlarged panel scale.
-        let _ = t;
-        s.icon(
-            x + 4,
-            30,
-            i,
-            match i {
-                0 => 3,
-                1 => 0,
-                2 => 1,
-                3 => 2,
-                4 => 3,
-                5 => 2,
-                _ => 2,
-            },
-        );
+        tab_icon(&mut s, x + 8, 31, i, page == i);
+        text(&mut labels, x + 5, 44, TAB_SHORT[i]);
     }
     let available = c.available(g.clicks);
     text(
@@ -223,7 +268,7 @@ unsafe fn paint(hwnd: HWND) {
         12,
         56,
         format!(
-            "Клики {}",
+            "Баланс {}",
             compact(available)
         ),
     );
@@ -234,7 +279,7 @@ unsafe fn paint(hwnd: HWND) {
         Mood::from_activity(a.last.elapsed(), a.recent_taps.len()).label()
     })
     .unwrap_or("Довольный");
-    text(&mut labels, 150, 56, mood);
+    text(&mut labels, 150, 56, format!("Пуф: {}", mood));
     match page {
         0..=3 => {
             let count = match page {
@@ -711,7 +756,7 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
         DestroyWindow(hwnd);
         return;
     }
-    if (32..55).contains(&y) && (8..274).contains(&x) {
+    if (30..55).contains(&y) && (8..274).contains(&x) {
         with(|a| {
             a.panel_page = (((x - 8) / 33) as usize).min(7);
             a.panel_offset = 0;
