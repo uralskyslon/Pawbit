@@ -169,8 +169,11 @@ public final class MainActivity extends Activity {
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER); add(card,image,-1,64,0);
                 boolean owned=Core.mobileGet(1000+id)!=0, selected=Core.mobileGet(collectionKind)==id;
                 if(selected) card.setBackground(box(ACCENT,10));
+                int rank=rarity(collectionKind,id);
                 TextView name=label(Core.mobileName(id)+(selected?" · ✓":owned?"":" · 🔒"),13,owned?TEXT:MUTED); name.setGravity(Gravity.CENTER);
-                add(card,name,-1,32,0);
+                add(card,name,-1,25,0);
+                TextView meta=label(rarityName(rank)+" · "+collectionName(collectionKind,id),10,rarityColor(rank)); meta.setGravity(Gravity.CENTER);
+                add(card,meta,-1,18,0);
                 card.setOnClickListener(v->{if(GameStore.mobileSelect(this,id)) render(); else message("Выпадает из сундука");});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(108),1);
                 lp.setMargins(0,0,dp(6),dp(6)); row.addView(card,lp);
@@ -246,7 +249,11 @@ public final class MainActivity extends Activity {
             boolean owned=Core.owned(kind,i)!=0;
             boolean selected=Core.mobileGet(kind)<0 && (kind==0?Core.get(3)==i:kind==1?Core.get(5)==i+1:Core.get(4)==i);
             String detail=selected?"Выбрано":owned?"Выбрать":kind==0 && i<8?(i*100)+" кликов":"Из сундука";
-            TextView name=label(names[i]+"  ·  "+detail,14,TEXT); item.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout info=new LinearLayout(this); info.setOrientation(LinearLayout.VERTICAL);
+            TextView name=label(names[i]+"  ·  "+detail,14,TEXT);
+            TextView meta=label(rarityName(rarity(kind,id))+" · "+collectionName(kind,id),10,rarityColor(rarity(kind,id)));
+            info.addView(name); info.addView(meta);
+            item.addView(info,new LinearLayout.LayoutParams(0,-2,1));
             item.setOnClickListener(v->{ if(Core.owned(kind,id)!=0 || (kind==0 && id<8)) {
                 if(GameStore.select(this,kind,id)) { GameStore.clearCustom(kind); render(); }
                 else message("Недостаточно кликов");
@@ -261,21 +268,69 @@ public final class MainActivity extends Activity {
     private void chestPage() {
         long now=System.currentTimeMillis()/1000;
         add(body,label("Доступно кликов  "+Core.get(2),16,TEXT),-1,38,8);
+        add(body,label("Выбери сундук и дождись, пока лента остановится на твоей награде.",13,MUTED),-1,-2,6);
         for(int i=0;i<2;i++) {
             final boolean rare=i==1; int cost=rare?5000:2000;
             long left=Math.max(0,Core.get(rare?7:6)-now);
             String status=left>0?String.format(java.util.Locale.ROOT,"%02d:%02d",left/60,left%60):Core.get(2)>=cost?"Открыть":"Не хватает кликов";
-            chestButtons[i]=button((rare?"Редкий":"Обычный")+" · "+cost+" · "+status,false,()->{
-                int reward=GameStore.chest(this,rare);
-                if(reward>=0) {
-                    String name=reward>=1000?Core.mobileName(reward-1000):reward>=200?THEMES[reward-200]:reward>=100?DECOR[reward-100]:SKINS[reward];
-                    new AlertDialog.Builder(this).setTitle("Получено").setMessage(name).setPositiveButton("ОК",null).show();
-                    render();
-                }
-            });
-            add(body,chestButtons[i],-1,52,8);
+            chestButtons[i]=button((rare?"✦ Редкий сундук":"✧ Обычный сундук")+" · "+cost+" · "+status,false,()->openChest(rare));
+            add(body,chestButtons[i],-1,56,8);
         }
         add(body,label("Каждый сундук открывается раз в 30 минут.",14,MUTED),-1,-2,6);
+    }
+    private String rewardName(int reward) {
+        if(reward>=1000) return Core.mobileName(reward-1000);
+        if(reward>=200) return THEMES[Math.min(THEMES.length-1,reward-200)];
+        if(reward>=100) return DECOR[Math.min(DECOR.length-1,reward-100)];
+        return SKINS[Math.max(0,Math.min(SKINS.length-1,reward))];
+    }
+    private void openChest(boolean rare) {
+        int reward=GameStore.chest(this,rare);
+        if(reward<0) { message("Сундук пока недоступен или не хватает кликов"); render(); return; }
+        final String won=rewardName(reward);
+        final int rank=rarity(reward>=1000?1:reward>=200?2:0,reward>=1000?reward-1000:reward>=200?reward-200:reward>=100?reward-100:reward);
+        LinearLayout panel=new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16),dp(14),dp(16),dp(10)); panel.setBackground(box(CARD,18));
+        TextView heading=label(rare?"Открываем редкий сундук":"Открываем сундук",18,TEXT);
+        heading.setGravity(Gravity.CENTER); panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(38)));
+        TextView hint=label("Лента предметов прокручивается…",12,MUTED); hint.setGravity(Gravity.CENTER);
+        panel.addView(hint,new LinearLayout.LayoutParams(-1,dp(28)));
+        HorizontalScrollView viewport=new HorizontalScrollView(this); viewport.setHorizontalScrollBarEnabled(false);
+        LinearLayout strip=new LinearLayout(this); strip.setGravity(Gravity.CENTER_VERTICAL);
+        java.util.Random random=new java.util.Random(System.nanoTime());
+        String[] pool={"Лесной росток","Лунная шляпа","Коралловый бант","Звёздная пыль","Мятный шарф","Сладкий кекс","Янтарный венец","Снежный друг"};
+        for(int i=0;i<34;i++) {
+            String item=i==30?won:pool[random.nextInt(pool.length)];
+            TextView tile=label(item,11,i==30?rarityColor(rank):MUTED);
+            tile.setGravity(Gravity.CENTER); tile.setPadding(dp(12),dp(8),dp(12),dp(8));
+            tile.setBackground(box(i==30?mix(ACCENT,0xffffffff,18):BG,10));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(112),dp(74));
+            lp.setMargins(dp(4),0,dp(4),0); strip.addView(tile,lp);
+        }
+        viewport.addView(strip); panel.addView(viewport,new LinearLayout.LayoutParams(-1,dp(92)));
+        TextView result=label(" ",15,TEXT); result.setGravity(Gravity.CENTER);
+        panel.addView(result,new LinearLayout.LayoutParams(-1,dp(54)));
+        AlertDialog dialog=new AlertDialog.Builder(this).setView(panel).setCancelable(true).create();
+        dialog.show();
+        viewport.post(()->{
+            int target=dp(30*120 - 120);
+            final long started=android.os.SystemClock.uptimeMillis();
+            final Runnable[] animation=new Runnable[1];
+            animation[0]=()->{
+                if(!dialog.isShowing()) return;
+                float t=Math.min(1f,(android.os.SystemClock.uptimeMillis()-started)/2600f);
+                float eased=1f-(float)Math.pow(1f-t,4);
+                viewport.scrollTo((int)(target*eased),0);
+                if(t<1f) handler.postDelayed(animation[0],16);
+                else {
+                    hint.setText("Награда получена!");
+                    result.setText(won+"  ·  "+rarityName(rank)+"\n"+collectionName(reward>=1000?1:reward>=100?1:0,reward>=1000?reward-1000:reward>=200?reward-200:reward>=100?reward-100:reward));
+                    result.setTextColor(rarityColor(rank));
+                    render();
+                }
+            };
+            handler.post(animation[0]);
+        });
     }
     private void updateChestButtons() {
         long now=System.currentTimeMillis()/1000;
@@ -286,6 +341,20 @@ public final class MainActivity extends Activity {
             String status=left>0?String.format(java.util.Locale.ROOT,"%02d:%02d",left/60,left%60):Core.get(2)>=cost?"Открыть":"Не хватает кликов";
             chestButtons[i].setText((i==0?"Обычный":"Редкий")+" · "+cost+" · "+status);
         }
+    }
+    private int rarity(int kind,int id) {
+        int value=Math.floorMod(id*17+kind*23,100);
+        return value<42?0:value<70?1:value<88?2:value<97?3:4;
+    }
+    private String rarityName(int rank) {
+        return new String[]{"Обычная","Необычная","Редкая","Эпическая","Легендарная"}[Math.max(0,Math.min(4,rank))];
+    }
+    private int rarityColor(int rank) {
+        return new int[]{0xffb7becb,0xff75c98a,0xff62a8ed,0xffbd83e8,0xffffc45c}[Math.max(0,Math.min(4,rank))];
+    }
+    private String collectionName(int kind,int id) {
+        int group=Math.floorMod(id/5+kind*2,5);
+        return new String[]{"Лесные друзья","Домашний уют","Звёздный сад","Сладкие мечты","Сказочная ночь"}[group];
     }
     private void settingsPage() {
         Switch lock=new Switch(this);
