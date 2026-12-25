@@ -45,7 +45,7 @@ pub fn parse_line(s: &str) -> Result<Item, &'static str> {
         Some("skin") => Type::Skin,
         Some("theme") => Type::Theme,
         Some("hat") => Type::Hat,
-        _ => return Err("expected skin or theme"),
+        _ => return Err("expected skin, theme or hat"),
     };
     if (kind == Type::Skin && !(6..=7).contains(&p.len()))
         || (kind == Type::Theme && p.len() != 5)
