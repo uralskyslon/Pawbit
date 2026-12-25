@@ -45,7 +45,9 @@ final class GameStore {
     static synchronized String petSummary() {
         int fullness=(int)Core.petGet(0), energy=(int)Core.petGet(1), bond=(int)Core.petGet(2);
         String species=Core.petGet(4)==1 ? "Таппи" : "Пуф";
-        return species+" · сытость "+fullness+"% · энергия "+energy+"% · привязанность "+(bond/10)+"%";
+        String[] moods={"Радуется","Доволен","Дремлет","Хочет перекусить"};
+        int mood=(int)Core.petGet(5);
+        return species+" · "+moods[mood>=0 && mood<moods.length?mood:0]+" · сытость "+fullness+"% · энергия "+energy+"% · привязанность "+(bond/10)+"%";
     }
     static synchronized boolean select(Context c, int kind, int id) {
         init(c); boolean ok = Core.select(kind, id) != 0;
