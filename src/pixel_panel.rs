@@ -176,7 +176,7 @@ unsafe fn paint(hwnd: HWND) {
         if page == 8 {
             "PAWBIT · Проверка".into()
         } else {
-            format!("Pawbit · {}", TABS[page.min(6)])
+            format!("Pawbit · {}", TABS[page.min(7)])
         },
     );
     text(&mut labels, 258, 7, "×");
