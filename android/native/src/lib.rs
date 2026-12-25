@@ -27,11 +27,11 @@ pub extern "system" fn Java_org_pawbit_app_Core_decorLayer(
     {
         sdk::render_hat(item)
     } else {
-        let mut s = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
         if decor > 0 {
-            s.icon(57, 0, (decor - 1) as usize, 1);
+            art::render_decor_asset((decor - 1) as usize)
+        } else {
+            vec![0; art::WIDTH * art::HEIGHT]
         }
-        s.pixels
     };
     let Ok(a) = env.new_int_array(pixels.len() as jint) else {
         return std::ptr::null_mut();
@@ -195,9 +195,7 @@ pub extern "system" fn Java_org_pawbit_app_Core_atelierFrame(
             if decor <= 0 {
                 return None;
             }
-            let mut s = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
-            s.icon(57, 0, (decor - 1) as usize, 1);
-            Some(s.pixels)
+            Some(art::render_decor_asset((decor - 1) as usize))
         });
     if let Some(overlay) = overlay {
         for (p, o) in pixels.iter_mut().zip(overlay) {
