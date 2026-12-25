@@ -540,7 +540,7 @@ unsafe fn paint(hwnd: HWND) {
                 },
             );
         }
-        8 => {
+        8.. => {
             let errors = with(|a| a.catalog.errors.clone()).unwrap_or_default();
             if errors.is_empty() {
                 text(&mut labels, 12, 78, "Ошибок нет");
