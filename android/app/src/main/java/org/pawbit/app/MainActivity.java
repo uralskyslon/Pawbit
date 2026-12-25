@@ -438,10 +438,10 @@ public final class MainActivity extends Activity {
                 case 1: for(int y=4;y<=14;y+=10)for(int x=4;x<=14;x+=10)c.drawRoundRect(x,y,x+6,y+6,1.5f,1.5f,p);break;
                 case 2: path.moveTo(3,15);path.quadTo(12,12,21,15);path.lineTo(20,18);path.lineTo(4,18);path.close();c.drawPath(path,p);c.drawRoundRect(7,5,17,15,2,2,p);line(7,8,17,8);break;
                 case 3: path.moveTo(12,2);path.lineTo(14.5f,9);path.lineTo(22,9);path.lineTo(16,14);path.lineTo(18,22);path.lineTo(12,17);path.lineTo(6,22);path.lineTo(8,14);path.lineTo(2,9);path.lineTo(9.5f,9);path.close();c.drawPath(path,p);break;
-                case 4: c.drawRoundRect(3,8,21,20,2,2,p);path.moveTo(3,9);path.lineTo(7,4);path.lineTo(17,4);path.lineTo(21,9);c.drawPath(path,p);line(12,8,12,20);break;
-                case 5: c.drawCircle(12,12,7,p);c.drawCircle(12,12,2.5f,p);for(int a=0;a<8;a++){double t=a*Math.PI/4;line(12+(float)Math.cos(t)*9,12+(float)Math.sin(t)*9,12+(float)Math.cos(t)*11,12+(float)Math.sin(t)*11);}break;
-                case 6: line(5,19,17,7);line(14,5,19,10);line(4,5,4,9);line(2,7,6,7);line(19,16,19,20);line(17,18,21,18);c.drawCircle(17,6,1.5f,p);break;
-                default: c.drawRoundRect(3,4,18,19,2,2,p);c.drawRoundRect(6,7,21,22,2,2,p);line(9,12,18,12);line(9,16,18,16);break;
+                case 4: c.drawRoundRect(3,8,21,20,2,2,p);path.moveTo(3,9);path.lineTo(7,4);path.lineTo(17,4);path.lineTo(21,9);c.drawPath(path,p);line(c,12,8,12,20);break;
+                case 5: c.drawCircle(12,12,7,p);c.drawCircle(12,12,2.5f,p);for(int a=0;a<8;a++){double t=a*Math.PI/4;line(c,12+(float)Math.cos(t)*9,12+(float)Math.sin(t)*9,12+(float)Math.cos(t)*11,12+(float)Math.sin(t)*11);}break;
+                case 6: line(c,5,19,17,7);line(c,14,5,19,10);line(c,4,5,4,9);line(c,2,7,6,7);line(c,19,16,19,20);line(c,17,18,21,18);c.drawCircle(17,6,1.5f,p);break;
+                default: c.drawRoundRect(3,4,18,19,2,2,p);c.drawRoundRect(6,7,21,22,2,2,p);line(c,9,12,18,12);line(c,9,16,18,16);break;
             }
             c.restore();
         }
