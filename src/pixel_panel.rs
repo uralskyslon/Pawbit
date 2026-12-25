@@ -7,7 +7,7 @@ const W: i32 = 280;
 const H: i32 = 250;
 const SCALE: i32 = 1;
 const REFRESH: usize = 31;
-const EDGE: u32 = 0xff252b3b;
+const EDGE: u32 = 0xff9b6269;
 const SKIN_LABELS: [&str; 32] = [
     "Графит",
     "Лаванда",
@@ -165,13 +165,13 @@ unsafe fn paint(hwnd: HWND) {
         return;
     };
     let theme = blend(
-        with(|a| a.theme_color()).unwrap_or(0xffd87869),
-        0xff20242d,
-        7,
-        8,
+        with(|a| a.theme_color()).unwrap_or(0xffe58e83),
+        0xffffdfc4,
+        2,
+        3,
     );
-    let accent = with(|a| a.theme_accent()).unwrap_or(0xffe6bc7e);
-    let pale = blend(theme, 0xffffffff, 1, 12);
+    let accent = with(|a| a.theme_accent()).unwrap_or(0xffffb86f);
+    let pale = blend(theme, 0xfffff3df, 3, 4);
     let mut s = Surface::new(W as usize, H as usize);
     let mut labels = Vec::new();
     s.round(0, 0, W, H, 9, EDGE);
@@ -642,7 +642,7 @@ unsafe fn paint(hwnd: HWND) {
     };
     SetBkMode(dc, TRANSPARENT as i32);
     for (x, y, t) in labels {
-        SetTextColor(dc, 0x00eeeae5);
+        SetTextColor(dc, 0x00613f4b);
         let t = wide(&t);
         TextOutW(dc, x * SCALE, y * SCALE, t.as_ptr(), (t.len() - 1) as i32);
     }
