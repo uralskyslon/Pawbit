@@ -66,8 +66,8 @@ For now, implement only LocalSaveProvider. Keep game rules independent of this i
 - art: sprite composition and rendering.
 
 ## Delivery sequence
-1. Shared pet domain model + backward-compatible save record + tests.
-2. Wire pet state into Windows and Android saves and add care controls/status.
+1. Shared pet domain model + backward-compatible Windows/Android save records + tests. The first pass is in this PR; Android has care controls, while Windows currently records affection from desktop taps.
+2. Complete matching care/status controls on Windows, add species selection and dedicated Tappy rendering, and verify both save migrations.
 3. Add task engine and optional focus sessions.
 4. Define and implement image-backed pack manifest and PNG validation.
 5. Build the in-app Creator, then the standalone Creator.
