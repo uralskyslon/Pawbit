@@ -6,6 +6,7 @@ mod desktop {
         collection::{Collection, Kind},
         game::Game,
         mood::{Mood, ACTIVITY_WINDOW},
+        pet::{Interaction, PetState},
         sdk::{self, Catalog, Type as PackType},
     };
     use std::{
@@ -38,6 +39,7 @@ mod desktop {
     }
     struct App {
         game: Game,
+        pet: PetState,
         scale: i32,
         global: bool,
         frames: Vec<Vec<u32>>,
@@ -217,8 +219,11 @@ mod desktop {
         let art = frames(game.skin, 0);
         let catalog = sdk::scan(&pawbit::storage::collections());
         let custom: Vec<&str> = lines.next().unwrap_or("").split('|').collect();
+        let mut pet = lines.next().and_then(PetState::decode).unwrap_or_default();
+        pet.advance(pixel_panel::now());
         let mut app = App {
             game,
+            pet,
             scale,
             global,
             frames: art,
@@ -280,7 +285,7 @@ mod desktop {
             (
                 a.save_path.clone(),
                 format!(
-                    "{}\n{},{},{},{}\n{}\nU3|{}|{}|{}|{}\n",
+                    "{}\n{},{},{},{}\n{}\nU3|{}|{}|{}|{}\n{}\n",
                     a.game.encode(),
                     a.scale,
                     if a.global { 1 } else { 0 },
@@ -294,7 +299,8 @@ mod desktop {
                         .iter()
                         .cloned()
                         .collect::<Vec<_>>()
-                        .join(",")
+                        .join(","),
+                    a.pet.encode()
                 ),
             )
         });
@@ -578,6 +584,8 @@ mod desktop {
     unsafe fn tap(hwnd: HWND) {
         let waking = with(|a| {
             a.game.tap();
+            a.pet.advance(pixel_panel::now());
+            a.pet.interact(Interaction::Pet);
             let now = Instant::now();
             a.recent_taps.retain(|tap| now.duration_since(*tap) <= ACTIVITY_WINDOW);
             a.recent_taps.push(now);
