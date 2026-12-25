@@ -285,6 +285,8 @@ pub extern "system" fn Java_org_pawbit_app_Core_snapshot(env: JNIEnv, _: JClass)
 #[no_mangle]
 pub extern "system" fn Java_org_pawbit_app_Core_tap(_: JNIEnv, _: JClass) {
     let mut s = state().lock().unwrap();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    s.pet.advance(now);
     s.game.tap();
     s.pet.interact(Interaction::Pet);
 }
@@ -310,7 +312,10 @@ pub extern "system" fn Java_org_pawbit_app_Core_petInteract(_: JNIEnv, _: JClass
         3 => Interaction::Rest,
         _ => return 0,
     };
-    state().lock().unwrap().pet.interact(interaction);
+    let mut s = state().lock().unwrap();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    s.pet.advance(now);
+    s.pet.interact(interaction);
     1
 }
 #[no_mangle]
