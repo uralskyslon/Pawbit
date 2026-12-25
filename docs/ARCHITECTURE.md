@@ -48,29 +48,29 @@ For now, implement only LocalSaveProvider. Keep game rules independent of this i
 - No stat reaches a failure/death state.
 - Only one active companion is rendered at once.
 
-### 6. Creator and pack loading
-- Runtime loads data-only packs.
+### 6. Runtime pack loading boundary
+- Pawbit loads data-only ZIP packs produced by external tools.
 - Keep the existing text format readable during migration.
-- Introduce a versioned manifest for future packs.
+- Introduce a versioned manifest as a stable interchange contract.
 - Assets are PNG with transparency; animations reference explicit frame rectangles or a fixed sprite-sheet grid.
 - Validate path traversal, duplicate IDs, file size, image dimensions, frame count, and total pack size.
 - Never execute code from a pack.
-- The Creator UI and standalone Creator share the same validator and exporter.
+- The runtime validator belongs to Pawbit; the editor, authoring UI, and export pipeline do not.
+- Pawbit Creator is maintained in a separate repository and must not be a Pawbit build dependency.
 
-### 7. Suggested module boundaries
+### 7. Suggested Pawbit module boundaries
 - pet: species, needs, interactions, mood, serialization.
 - tasks: task definitions, completion, click rewards.
 - save: schema envelope, migrations, backup import/export.
-- sdk: manifest and data-only pack validation.
-- creator: editor state and pack export; UI-specific code remains in platform apps.
+- pack: manifest and data-only pack validation/import.
 - art: sprite composition and rendering.
 
 ## Delivery sequence
 1. Shared pet domain model + backward-compatible Windows/Android save records + tests. The first pass is in this PR; Android has care controls, while Windows currently records affection from desktop taps.
 2. Complete matching care/status controls on Windows, add species selection and dedicated Tappy rendering, and verify both save migrations.
 3. Add task engine and optional focus sessions.
-4. Define and implement image-backed pack manifest and PNG validation.
-5. Build the in-app Creator, then the standalone Creator.
+4. Define the stable pack manifest and implement PNG validation/import in Pawbit.
+5. Develop Pawbit Creator independently in its own repository; integrate only through exported pack files and compatibility tests.
 6. Add portable backup export/import.
 7. Consider cloud sync only after local saves and conflict-safe import are proven.
 
