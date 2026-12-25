@@ -214,7 +214,11 @@ public final class MainActivity extends Activity {
                 String name=mobile?Core.mobileName(id):SKINS[id];
                 TextView title=label(name+(selected?" · ✓":""),12,selected?TEXT:MUTED);
                 title.setGravity(Gravity.CENTER);
-                add(card,title,-1,34,0);
+                add(card,title,-1,24,0);
+                int rank=rarity(0,id);
+                TextView meta=label(rarityName(rank)+" · "+collectionName(0,id),10,rarityColor(rank));
+                meta.setGravity(Gravity.CENTER);
+                add(card,meta,-1,18,0);
                 card.setOnClickListener(v->{
                     if(mobile) {
                         if(GameStore.mobileSelect(this,id)) render();
