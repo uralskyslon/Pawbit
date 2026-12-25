@@ -471,7 +471,7 @@ unsafe fn paint(hwnd: HWND) {
             s.round(232, 218, 38, 22, 4, pale);
         }
         7 => {
-            let entries = with(owned_skin_entries).unwrap_or_default();
+            let entries = with(|a| owned_skin_entries(a)).unwrap_or_default();
             for (slot, entry) in entries.iter().skip(offset).take(6).enumerate() {
                 let x = 12 + (slot % 2) as i32 * 130;
                 let y = 75 + (slot / 2) as i32 * 46;
