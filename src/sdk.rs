@@ -49,7 +49,7 @@ pub fn parse_line(s: &str) -> Result<Item, &'static str> {
     };
     if (kind == Type::Skin && !(6..=7).contains(&p.len()))
         || (kind == Type::Theme && p.len() != 5)
-        || (kind == Type::Hat && p.len() != 6)
+        || (kind == Type::Hat && !(6..=7).contains(&p.len()))
     {
         return Err("wrong number of fields");
     }
@@ -145,6 +145,9 @@ pub fn render_item(item: &Item, pose: usize) -> Vec<u32> {
 }
 /// Hat layer in character coordinates, shared with the desktop renderer.
 pub fn render_hat(item: &Item) -> Vec<u32> {
+    if item.sprite.is_some() {
+        return render_item(item, 0);
+    }
     let mut s = crate::ui::Surface::new(crate::art::WIDTH, crate::art::HEIGHT);
     let edge = crate::ui::blend(item.base, 0xff111522, 3, 4);
     let light = crate::ui::blend(item.base, 0xffffffff, 1, 3);
@@ -282,6 +285,7 @@ mod tests {
     fn validates_manifest() {
         assert!(parse_line("skin|demo.moon|Луна|#556688|#ff88aa|2").is_ok());
         assert!(parse_line("theme|demo.ice|Лёд|#abcdef|#123456").is_ok());
+        assert!(parse_line("hat|demo.hat|Шляпа|#7751b5|#f4b4d2|0|hat.txt").is_ok());
         assert!(parse_line("skin|../bad|Bad|#ffffff|#000000|0").is_err());
         assert!(parse_line("skin|x|Bad|#ffffff|#000000|4").is_err());
         assert!(parse_line("theme|x|Bad|red|#000000").is_err());
