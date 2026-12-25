@@ -87,6 +87,9 @@ jobs:
         with:
           name: Pawbit-Android-debug
           path: release-assets/android
+      - name: Create executable checksum manifest
+        run: |
+          unzip -p release-assets/windows/Pawbit-Windows.zip Pawbit.exe | sha256sum | cut -d ' ' -f 1 > release-assets/windows/Pawbit.exe.sha256
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -115,5 +118,6 @@ jobs:
             - app-debug.apk — отладочная Android-сборка для ручной установки и тестирования. Она может не обновить ранее установленную подписанную версию.
           files: |
             release-assets/windows/Pawbit-Windows.zip
+            release-assets/windows/Pawbit.exe.sha256
             release-assets/installer/Pawbit-Setup.exe
             release-assets/android/*.apk

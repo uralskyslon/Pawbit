@@ -87,6 +87,9 @@ pub fn check(manual: bool) {
         if auto_install() && !manual { "1" } else { "0" },
     )
     .creation_flags(0x08000000);
+    if let Ok(exe) = std::env::current_exe() {
+        cmd.env("PAWBIT_EXE_PATH", exe);
+    }
     if cmd.spawn().is_ok() && !manual {
         let _ = fs::write(stamp, now.to_string());
     }
