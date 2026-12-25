@@ -10,18 +10,26 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
+import android.content.pm.PackageManager;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 
 public final class MainActivity extends Activity {
-    private static final int BG=0xff1e2129, CARD=0xff292e39, TEXT=0xffeeeaf0, MUTED=0xffaeb7ca, ACCENT=0xff7897b9;
+    private int BG=0xff1e2129, CARD=0xff292e39, TEXT=0xffeeeaf0, MUTED=0xffaeb7ca, ACCENT=0xff7897b9;
+    private int collectionKind, themeColor;
     private static final String[] TABS={"Играть","Скины","Декор","Темы","Сундуки","Настройки","Ателье"};
     private static final String[] SKINS={"Графит","Лаванда","Мёд","Лазурь","Сумерки","Туман","Рубин","Лес","Аметист","Океан","Коралл","Мох","Пыльца","Кобальт","Орхидея","Слива","Нефрит","Лагуна","Гранат","Олива","Карамель","Сапфир","Ирис","Ягода","Сиринь","Бирюза","Роза","Шалфей","Янтарь","Ночь","Вереск","Вишня"};
     private static final String[] DECOR={"Бант","Росток","Корона","Камень","Фонарь","Медальон","Молоточек","Перо","Розетка","Клевер","Диадема","Опал","Маяк","Камея","Киянка","Перо льда","Шляпа","Побег","Венец","Рубин","Светляк","Амулет","Молот луны","Перо зари"};
     private static final String[] THEMES={"Коралл","Роза","Лагуна","Корица","Ночь","Лес","Гранат","Лёд","Песок","Ирис","Мята","Слива"};
     private static final int[] COLORS={0xffd87869,0xff784d72,0xff356d70,0xff80513f,0xff514b83,0xff526d44,0xff854958,0xff426b92,0xff735c45,0xff675786,0xff39776a,0xff6d515f};
     private final Handler handler=new Handler();
+    private final Runnable moodTick=()->{
+        if(this.page==0 && this.mood!=null) {
+            this.mood.setText("Настроение · "+GameStore.mood());
+            if(this.puff!=null) this.puff.invalidate();
+        }
+    };
     private LinearLayout root, body;
     private HorizontalScrollView nav;
     private PuffView puff;
@@ -42,8 +50,8 @@ public final class MainActivity extends Activity {
         render();
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page",page); b.putInt("offset",offset); }
-    @Override protected void onResume() { super.onResume(); render(); Updates.check(this,false); }
-    @Override protected void onPause() { handler.removeCallbacks(tick); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); render(); LockNotice.update(this); Updates.check(this,false); }
+    @Override protected void onPause() { handler.removeCallbacks(tick); handler.removeCallbacks(moodTick); super.onPause(); }
     private int dp(float n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private GradientDrawable box(int color, int radius) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
@@ -53,7 +61,7 @@ public final class MainActivity extends Activity {
     }
     private TextView button(String t, boolean selected, Runnable click) {
         TextView v=label(t,14,TEXT); v.setGravity(Gravity.CENTER); v.setPadding(dp(12),dp(8),dp(12),dp(8));
-        v.setBackground(box(selected ? 0xff40536b : CARD, 10)); v.setOnClickListener(w->click.run()); return v;
+        v.setBackground(box(selected ? ACCENT : CARD, 10)); v.setOnClickListener(w->click.run()); return v;
     }
     private void add(LinearLayout l, View v, int width, int height, int margin) {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width<0?width:dp(width),height<0?height:dp(height));
@@ -61,6 +69,11 @@ public final class MainActivity extends Activity {
     }
     private void render() {
         if (isFinishing()) return;
+        themeColor=Core.themeColor();
+        BG=mix(themeColor,0xff20242d,87);
+        CARD=mix(BG,0xffffffff,8);
+        ACCENT=mix(BG,0xffffffff,33);
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         handler.removeCallbacks(tick);
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
         root.setPadding(dp(14),dp(12),dp(14),0); setContentView(root);
@@ -89,33 +102,60 @@ public final class MainActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(10),dp(10),dp(10),dp(10));
         int theme=(int)Core.get(4);
-        card.setBackground(box(0xff303641,12));
+        card.setBackground(box(CARD,12));
         puff=new PuffView(this);
-        puff.setBackground(box(0xff252a34,10));
+        puff.setBackground(box(BG,10));
         add(card,puff,-1,150,4);
-        counter=label(GameStore.count(Core.get(0))+" нажатий",17,TEXT);
+        counter=label(GameStore.count(Core.get(1))+" кликов",17,TEXT);
         counter.setGravity(Gravity.CENTER); add(card,counter,-1,36,0);
         card.setOnClickListener(v->{ GameStore.tap(this); puff.pat();
-            counter.setText(GameStore.count(Core.get(0))+" нажатий"); });
+            counter.setText(GameStore.count(Core.get(1))+" кликов");
+            mood.setText("Настроение · "+GameStore.mood());
+            handler.removeCallbacks(moodTick);
+            handler.postDelayed(moodTick,1600);
+            handler.postDelayed(moodTick,31000); });
         card.setContentDescription("Погладить Пуфа");
         add(body,card,-1,-2,8);
-        add(body,label("Монеты  "+Core.get(1)+"     ·     Для сундуков  "+Core.get(2),14,MUTED),-1,36,6);
+        mood=label("Настроение · "+GameStore.mood(),14,MUTED);
+        add(body,mood,-1,36,6);
         add(body,label("Нажми на карточку Пуфа",14,MUTED),-1,-2,8);
     }
+    private TextView mood;
+    private int mix(int a,int b,int percent) {
+        int c=0xff000000;
+        for(int shift=0;shift<=16;shift+=8) c|=((((a>>shift)&255)*(100-percent)+((b>>shift)&255)*percent)/100)<<shift;
+        return c;
+    }
     private void atelierPage() {
-        int end=Math.min(128,offset+8);
-        for(int i=offset;i<end;i+=2) {
+        LinearLayout filters=new LinearLayout(this);
+        for(int k=0;k<3;k++) {
+            final int kind=k;
+            add(filters,button(new String[]{"Скины","Шляпы","Темы"}[k],collectionKind==k,
+                ()->{collectionKind=kind;offset=0;render();}),-2,38,5);
+        }
+        add(body,filters,-1,44,4);
+        int start=new int[]{0,256,384}[collectionKind], limit=new int[]{256,384,408}[collectionKind];
+        int end=Math.min(limit,start+offset+8);
+        add(body,label("Коллекция · "+collectionKindName()+" · "+offset+" / "+(limit-start),13,MUTED),-1,30,4);
+        for(int i=start+offset;i<end;i+=2) {
             LinearLayout row=new LinearLayout(this);
             for(int j=i;j<Math.min(end,i+2);j++) {
                 final int id=j;
                 LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
                 card.setBackground(box(CARD,10)); card.setPadding(dp(6),dp(4),dp(6),dp(4));
                 ImageView image=new ImageView(this);
-                image.setImageBitmap(android.graphics.Bitmap.createBitmap(Core.atelierFrame(0,0,id<64?id:-1,id>=64?id:-1,0),144,112,android.graphics.Bitmap.Config.ARGB_8888));
+                if(id<256) image.setImageBitmap(android.graphics.Bitmap.createBitmap(Core.mobileFrame(id,0),144,112,android.graphics.Bitmap.Config.ARGB_8888));
+                else if(id<384) {
+                    int[] pixels=Core.atelierFrame(0,0,-1,-1,0);
+                    GameStore.overlay(pixels,Core.mobileFrame(id,0));
+                    image.setImageBitmap(android.graphics.Bitmap.createBitmap(pixels,144,112,android.graphics.Bitmap.Config.ARGB_8888));
+                } else image.setBackground(box(Core.mobileColor(id),10));
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER); add(card,image,-1,64,0);
-                TextView name=label(Core.atelierName(id),13,TEXT); name.setGravity(Gravity.CENTER);
+                boolean owned=Core.mobileGet(1000+id)!=0, selected=Core.mobileGet(collectionKind)==id;
+                if(selected) card.setBackground(box(ACCENT,10));
+                TextView name=label(Core.mobileName(id)+(selected?" · ✓":owned?"":" · 🔒"),13,owned?TEXT:MUTED); name.setGravity(Gravity.CENTER);
                 add(card,name,-1,32,0);
-                card.setOnClickListener(v->{GameStore.atelier(this,id); render();});
+                card.setOnClickListener(v->{if(GameStore.mobileSelect(this,id)) render(); else message("Выпадает из сундука");});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(108),1);
                 lp.setMargins(0,0,dp(6),dp(6)); row.addView(card,lp);
             }
@@ -123,9 +163,11 @@ public final class MainActivity extends Activity {
         }
         LinearLayout pages=new LinearLayout(this);
         if(offset>0) add(pages,button("‹ Назад",false,()->{offset-=8;render();}),-2,38,8);
-        if(end<128) add(pages,button("Далее ›",false,()->{offset+=8;render();}),-2,38,8);
+        if(end<limit) add(pages,button("Далее ›",false,()->{offset+=8;render();}),-2,38,8);
         add(body,pages,-1,44,4);
-    }    private void collectionPage(int kind) {
+    }
+    private String collectionKindName() {return new String[]{"Скины","Шляпы","Темы"}[collectionKind];}
+    private void collectionPage(int kind) {
         String[] names=kind==0?SKINS:kind==1?DECOR:THEMES;
         int end=Math.min(names.length,offset+8);
         for(int i=offset;i<end;i++) {
@@ -137,12 +179,12 @@ public final class MainActivity extends Activity {
                 View icon=new View(this); icon.setBackground(box(kind==2?COLORS[i]:COLORS[i%12],8)); add(item,icon,32,32,10);
             }
             boolean owned=Core.owned(kind,i)!=0;
-            boolean selected=kind==0?Core.get(3)==i:kind==1?Core.get(5)==i+1:Core.get(4)==i;
-            String detail=selected?"Выбрано":owned?"Выбрать":kind==0 && i<8?(i*100)+" монет":"Из сундука";
+            boolean selected=Core.mobileGet(kind)<0 && (kind==0?Core.get(3)==i:kind==1?Core.get(5)==i+1:Core.get(4)==i);
+            String detail=selected?"Выбрано":owned?"Выбрать":kind==0 && i<8?(i*100)+" кликов":"Из сундука";
             TextView name=label(names[i]+"  ·  "+detail,14,TEXT); item.addView(name,new LinearLayout.LayoutParams(0,-2,1));
             item.setOnClickListener(v->{ if(Core.owned(kind,id)!=0 || (kind==0 && id<8)) {
                 if(GameStore.select(this,kind,id)) { GameStore.clearCustom(kind); render(); }
-                else message("Недостаточно монет");
+                else message("Недостаточно кликов");
             }});
             add(body,item,-1,54,5);
         }
@@ -161,7 +203,7 @@ public final class MainActivity extends Activity {
             chestButtons[i]=button((rare?"Редкий":"Обычный")+" · "+cost+" · "+status,false,()->{
                 int reward=GameStore.chest(this,rare);
                 if(reward>=0) {
-                    String name=reward>=200?THEMES[reward-200]:reward>=100?DECOR[reward-100]:SKINS[reward];
+                    String name=reward>=1000?Core.mobileName(reward-1000):reward>=200?THEMES[reward-200]:reward>=100?DECOR[reward-100]:SKINS[reward];
                     new AlertDialog.Builder(this).setTitle("Получено").setMessage(name).setPositiveButton("ОК",null).show();
                     render();
                 }
@@ -181,6 +223,15 @@ public final class MainActivity extends Activity {
         }
     }
     private void settingsPage() {
+        Switch lock=new Switch(this);
+        lock.setText("Пуф в уведомлении экрана блокировки"); lock.setTextColor(TEXT);
+        lock.setChecked(LockNotice.enabled(this));
+        lock.setOnCheckedChangeListener((v,on)->{
+            if(on && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},418);
+            } else LockNotice.enable(this,on);
+        });
+        add(body,lock,-1,48,6);
         Switch auto=new Switch(this);
         auto.setText("Автопроверка и загрузка обновлений");
         auto.setTextColor(TEXT); auto.setChecked(Updates.automatic(this));
@@ -192,17 +243,24 @@ public final class MainActivity extends Activity {
             else message("Сначала проверьте обновления");
         }),-1,44,10);
         add(body,label("Системные нажатия",17,TEXT),-1,36,4);
-        add(body,label("Необязательный доступ через специальные возможности. Android передаёт события нажатий, которые поддерживает приложение.",14,MUTED),-1,-2,10);
+        add(body,label("Спецвозможности считают доступные нажатия, изменения текста, прокрутки, кнопки громкости и выключение экрана. Кнопка питания напрямую недоступна.",14,MUTED),-1,-2,10);
         add(body,button("Настроить доступ",false,()->new AlertDialog.Builder(this)
             .setTitle("Доступ к событиям нажатий")
-            .setMessage("Pawbit будет считать доступные события нажатия в других приложениях. Текст и содержимое экрана не читаются. Доступ можно отключить в настройках Android. Игры и некоторые приложения могут не передавать события.")
+            .setMessage("Pawbit считает доступные события нажатий, ввода, прокрутки, громкости и выключения экрана. Текст и содержимое экрана не читаются. Ввод может включать вставку текста, а выключение экрана — таймер. Доступ можно отключить в настройках Android.")
             .setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,w)->{
                 try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
                 catch(Exception e) { message("Настройки недоступны"); }
             }).show()),-1,44,12);
         add(body,label("Виджеты",17,TEXT),-1,34,4);
-        add(body,label("Удерживай свободное место на главном экране и выбери виджеты Pawbit 1×1 или 2×2.",14,MUTED),-1,-2,8);
+        add(body,label("На главном экране удерживай свободное место и выбери Pawbit 1×1 или 2×2. Виджет блокировки доступен в редакторе экрана блокировки, если прошивка поддерживает сторонние виджеты.",14,MUTED),-1,-2,8);
         add(body,label("Прогресс хранится на устройстве.",14,MUTED),-1,-2,8);
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==418) {
+            LockNotice.enable(this,results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED);
+            render();
+        }
     }
     private void message(String text) { Toast.makeText(this,text,Toast.LENGTH_SHORT).show(); }
 }

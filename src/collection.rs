@@ -31,10 +31,10 @@ impl Collection {
                 return false;
             }
             let cost = id as u64 * 100;
-            if game.coins < cost {
+            if self.available(game.clicks) < cost {
                 return false;
             }
-            game.coins -= cost;
+            self.spent = self.spent.saturating_add(cost);
             self.grant(Kind::Skin, id);
         }
         game.skin = id as u32;
@@ -188,15 +188,15 @@ mod tests {
         assert_eq!(Collection::decode(&c.encode()).unwrap().spent, 7000);
     }
     #[test]
-    fn coins_only_buy_shop_skins() {
+    fn clicks_buy_shop_skins() {
         let mut c = Collection::default();
         let mut g = crate::game::Game::default();
-        g.coins = 1000;
+        g.clicks = 1000;
         assert!(c.buy_skin(&mut g, 1));
-        assert_eq!(g.coins, 900);
+        assert_eq!(c.available(g.clicks), 900);
         assert!(!c.buy_skin(&mut g, 8));
         assert!(c.buy_skin(&mut g, 1));
-        assert_eq!(g.coins, 900);
+        assert_eq!(c.available(g.clicks), 900);
         assert!(!c.equip(Kind::Decor, 0));
     }
     #[test]

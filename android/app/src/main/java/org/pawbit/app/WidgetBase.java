@@ -13,8 +13,8 @@ abstract class WidgetBase extends AppWidgetProvider {
     static void update(Context c, AppWidgetManager manager, int id, boolean large) {
         GameStore.init(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), large ? R.layout.widget_large : R.layout.widget_small);
-        v.setImageViewBitmap(R.id.puff, GameStore.bitmap(0));
-        v.setTextViewText(R.id.count, GameStore.count(Core.get(0)));
+        v.setImageViewBitmap(R.id.puff, GameStore.bitmap(GameStore.moodPose()));
+        v.setTextViewText(R.id.count, GameStore.count(Core.get(1)));
         Intent tap = new Intent(c, WidgetTapReceiver.class).setData(Uri.parse("pawbit://widget/" + id));
         PendingIntent click = PendingIntent.getBroadcast(c, id, tap, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         v.setOnClickPendingIntent(R.id.widget_root, click);

@@ -182,7 +182,6 @@ mod desktop {
         let data = fs::read_to_string(&path).unwrap_or_default();
         let mut lines = data.lines();
         let mut game = lines.next().and_then(Game::decode).unwrap_or_default();
-        game.power = 1;
         let old_settings = lines.next().unwrap_or("");
         let settings_file = fs::read_to_string(path.with_file_name("settings.txt")).ok();
         let settings: Vec<&str> = settings_file
@@ -375,7 +374,7 @@ mod desktop {
             (
                 a.scale,
                 a.frames[a.pose].clone(),
-                a.game.clicks,
+                a.collection.available(a.game.clicks),
                 [a.collection.next(false), a.collection.next(true)],
                 a.theme_color(),
                 a.notice,
@@ -929,7 +928,6 @@ mod desktop {
                 a.pose = 0;
                 a.game = Game::default();
                 a.game.clicks = 7200;
-                a.game.coins = 4200;
                 a.collection = Collection::default();
                 a.custom_skin = None;
                 a.custom_hat = None;

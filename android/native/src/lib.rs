@@ -10,6 +10,143 @@ use pawbit::{
     game::Game,
 };
 use std::sync::{Mutex, OnceLock};
+mod mobile;
+use pawbit::atelier;
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_decorLayer(
+    env: JNIEnv,
+    _: JClass,
+    decor: jint,
+    hat: jint,
+) -> jintArray {
+    let pixels = if let Some(item) = atelier()
+        .get(hat as usize)
+        .filter(|i| i.kind == sdk::Type::Hat)
+    {
+        sdk::render_hat(item)
+    } else {
+        let mut s = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
+        if decor > 0 {
+            s.icon(57, 0, (decor - 1) as usize, 1);
+        }
+        s.pixels
+    };
+    let Ok(a) = env.new_int_array(pixels.len() as jint) else {
+        return std::ptr::null_mut();
+    };
+    let pixels: Vec<i32> = pixels.into_iter().map(|p| p as i32).collect();
+    if env.set_int_array_region(&a, 0, &pixels).is_err() {
+        return std::ptr::null_mut();
+    }
+    a.into_raw()
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_mobileName(
+    env: JNIEnv,
+    _: JClass,
+    id: jint,
+) -> jstring {
+    let s = if (0..atelier::TOTAL as i32).contains(&id) {
+        atelier::name(id as usize)
+    } else {
+        String::new()
+    };
+    env.new_string(s)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_mobileGet(
+    _: JNIEnv,
+    _: JClass,
+    field: jint,
+) -> jint {
+    let s = state().lock().unwrap();
+    match field {
+        0 => s.mobile.skin,
+        1 => s.mobile.hat,
+        2 => s.mobile.theme,
+        _ => {
+            return if field >= 1000
+                && s.mobile
+                    .owned
+                    .get((field - 1000) as usize)
+                    .copied()
+                    .unwrap_or(false)
+            {
+                1
+            } else {
+                0
+            }
+        }
+    }
+    .map(|n| n as jint)
+    .unwrap_or(-1)
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_mobileSelect(
+    _: JNIEnv,
+    _: JClass,
+    id: jint,
+) -> jint {
+    if id < 0 {
+        return 0;
+    }
+    let mut s = state().lock().unwrap();
+    s.mobile.select(id as usize) as jint
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_mobileClear(_: JNIEnv, _: JClass, kind: jint) {
+    let mut s = state().lock().unwrap();
+    match kind {
+        0 => s.mobile.skin = None,
+        1 => s.mobile.hat = None,
+        2 => s.mobile.theme = None,
+        _ => {}
+    }
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_themeColor(_: JNIEnv, _: JClass) -> jint {
+    let s = state().lock().unwrap();
+    s.mobile
+        .theme
+        .map(atelier::theme)
+        .unwrap_or(pawbit::ui::THEME_COLORS[s.collection.theme as usize % 12]) as jint
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_mobileColor(
+    _: JNIEnv,
+    _: JClass,
+    id: jint,
+) -> jint {
+    if (atelier::SKINS + atelier::HATS..atelier::TOTAL).contains(&(id as usize)) {
+        atelier::theme(id as usize) as jint
+    } else {
+        0
+    }
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_mobileFrame(
+    env: JNIEnv,
+    _: JClass,
+    id: jint,
+    pose: jint,
+) -> jintArray {
+    let id = id as usize;
+    let p = if id < atelier::SKINS {
+        atelier::frame(Some(id), None, pose.max(0) as usize % art::POSES)
+    } else {
+        atelier::hat_layer(id)
+    };
+    let Ok(a) = env.new_int_array(p.len() as jint) else {
+        return std::ptr::null_mut();
+    };
+    let p: Vec<i32> = p.into_iter().map(|n| n as i32).collect();
+    if env.set_int_array_region(&a, 0, &p).is_err() {
+        return std::ptr::null_mut();
+    }
+    a.into_raw()
+}
 fn atelier() -> &'static Vec<sdk::Item> {
     static ITEMS: OnceLock<Vec<sdk::Item>> = OnceLock::new();
     ITEMS.get_or_init(|| {
@@ -81,6 +218,24 @@ pub extern "system" fn Java_org_pawbit_app_Core_atelierFrame(
 struct State {
     game: Game,
     collection: Collection,
+    mobile: mobile::Mobile,
+}
+impl State {
+    fn mobile_reward(&mut self, now: u64, rare: bool, cost: u64) -> Option<usize> {
+        let seed = now
+            ^ self.game.clicks.rotate_left(13)
+            ^ self.collection.sequence.wrapping_mul(0x9e3779b97f4a7c15);
+        let seed = (seed ^ (seed >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+        let id = self.mobile.reward(seed ^ (seed >> 27))?;
+        self.collection.spent = self.collection.spent.saturating_add(cost);
+        self.collection.sequence = self.collection.sequence.wrapping_add(1);
+        if rare {
+            self.collection.rare_next = now + 1800;
+        } else {
+            self.collection.next_chest = now + 1800;
+        }
+        Some(id)
+    }
 }
 fn state() -> &'static Mutex<State> {
     static STATE: OnceLock<Mutex<State>> = OnceLock::new();
@@ -97,14 +252,27 @@ pub extern "system" fn Java_org_pawbit_app_Core_load(mut env: JNIEnv, _: JClass,
         .next()
         .and_then(Collection::decode)
         .unwrap_or_default();
-    *state().lock().unwrap() = State { game, collection };
+    let mobile = lines
+        .next()
+        .and_then(mobile::Mobile::decode)
+        .unwrap_or_default();
+    *state().lock().unwrap() = State {
+        game,
+        collection,
+        mobile,
+    };
 }
 #[no_mangle]
 pub extern "system" fn Java_org_pawbit_app_Core_snapshot(env: JNIEnv, _: JClass) -> jstring {
     let s = state().lock().unwrap();
-    env.new_string(format!("{}\n{}", s.game.encode(), s.collection.encode()))
-        .map(|s| s.into_raw())
-        .unwrap_or(std::ptr::null_mut())
+    env.new_string(format!(
+        "{}\n{}\n{}",
+        s.game.encode(),
+        s.collection.encode(),
+        s.mobile.encode()
+    ))
+    .map(|s| s.into_raw())
+    .unwrap_or(std::ptr::null_mut())
 }
 #[no_mangle]
 pub extern "system" fn Java_org_pawbit_app_Core_tap(_: JNIEnv, _: JClass) {
@@ -115,7 +283,7 @@ pub extern "system" fn Java_org_pawbit_app_Core_get(_: JNIEnv, _: JClass, field:
     let s = state().lock().unwrap();
     match field {
         0 => s.game.clicks as i64,
-        1 => s.game.coins as i64,
+        1 => s.collection.available(s.game.clicks) as i64,
         2 => s.collection.available(s.game.clicks) as i64,
         3 => s.game.skin as i64,
         4 => s.collection.theme as i64,
@@ -155,7 +323,9 @@ pub extern "system" fn Java_org_pawbit_app_Core_select(
         return 0;
     }
     let mut s = state().lock().unwrap();
-    let State { game, collection } = &mut *s;
+    let State {
+        game, collection, ..
+    } = &mut *s;
     match kind {
         0 => collection.buy_skin(game, id as usize) as jint,
         1 => collection.equip(Kind::Decor, id as usize) as jint,
@@ -172,11 +342,24 @@ pub extern "system" fn Java_org_pawbit_app_Core_chest(
 ) -> jint {
     let mut s = state().lock().unwrap();
     let clicks = s.game.clicks;
-    match s.collection.open(clicks, now.max(0) as u64, rare != 0) {
+    let now = now.max(0) as u64;
+    let cost = if rare != 0 { 5000 } else { 2000 };
+    if s.collection.available(clicks) < cost || s.collection.next(rare != 0) > now {
+        return -1;
+    }
+    if s.collection.sequence % 2 == 0 {
+        if let Some(id) = s.mobile_reward(now, rare != 0, cost) {
+            return 1000 + id as jint;
+        }
+    }
+    match s.collection.open(clicks, now, rare != 0) {
         Some((Kind::Skin, id)) => id as jint,
         Some((Kind::Decor, id)) => 100 + id as jint,
         Some((Kind::Theme, id)) => 200 + id as jint,
-        None => -1,
+        None => s
+            .mobile_reward(now, rare != 0, cost)
+            .map(|id| 1000 + id as jint)
+            .unwrap_or(-1),
     }
 }
 #[no_mangle]

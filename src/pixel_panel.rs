@@ -197,9 +197,7 @@ unsafe fn paint(hwnd: HWND) {
         12,
         56,
         format!(
-            "Монеты {}   •   Клики {}   •   Баланс {}",
-            compact(g.coins),
-            compact(g.clicks),
+            "Клики {}",
             compact(available)
         ),
     );
@@ -272,7 +270,7 @@ unsafe fn paint(hwnd: HWND) {
                 } else if owned {
                     "Есть".into()
                 } else if page == 0 {
-                    format!("{} монет", id * 100)
+                    format!("{} кликов", id * 100)
                 } else {
                     "Сундук".into()
                 };
@@ -621,7 +619,7 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
                     _ => {}
                 }
                 if a.custom_skin.is_none() {
-                    a.frames = frames(a.game.skin, a.game.accessory);
+                    a.frames = frames(a.game.skin, a.collection.equipped_decor as u32);
                 }
             });
         } else if page <= 3 && y >= 216 {

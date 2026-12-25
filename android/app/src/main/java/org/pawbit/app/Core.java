@@ -12,5 +12,13 @@ final class Core {
     static native int[] frame(int skin, int pose, int decor);
     static native String atelierName(int index);
     static native int[] atelierFrame(int skin, int decor, int customSkin, int hat, int pose);
+    static native String mobileName(int id);
+    static native int mobileGet(int field);
+    static native int mobileSelect(int id);
+    static native void mobileClear(int kind);
+    static native int themeColor();
+    static native int mobileColor(int id);
+    static native int[] mobileFrame(int id,int pose);
+    static native int[] decorLayer(int decor,int hat);
     private Core() {}
 }

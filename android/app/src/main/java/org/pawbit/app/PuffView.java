@@ -23,6 +23,6 @@ final class PuffView extends View {
         float w=144*scale, h=112*scale, x=(getWidth()-w)/2, y=(getHeight()-h)/2;
         rect.set(x,y,x+w,y+h);
         paint.setFilterBitmap(false);
-        c.drawBitmap(preview < 0 ? GameStore.bitmap(pose) : GameStore.preview(preview), null, rect, paint);
+        c.drawBitmap(preview < 0 ? GameStore.bitmap(pose==0?GameStore.moodPose():pose) : GameStore.preview(preview), null, rect, paint);
     }
 }
