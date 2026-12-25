@@ -387,18 +387,17 @@ mod desktop {
                 [a.collection.next(false), a.collection.next(true)],
                 a.theme_color(),
                 a.notice,
-                a.reward,
                 a.collection.equipped_decor,
                 a.toast_text.clone(),
             )
         });
-        let Some((scale, mut pixels, total, next, theme, notice, reward, decor, toast)) = frame
+        let Some((scale, mut pixels, total, next, theme, notice, decor, toast)) = frame
         else {
             return false;
         };
         let now = pixel_panel::now();
         let remaining = [next[0].saturating_sub(now), next[1].saturating_sub(now)];
-        let mut header = pawbit::ui::widget_header(remaining, theme, notice > now);
+        let header = pawbit::ui::widget_header(remaining, theme, notice > now);
         // Keep the reward hidden during the roll; reveal it only in the result panel.\n        if decor > 0 {
             let mut s = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
             s.icon(57, 0, decor as usize - 1, 1);
