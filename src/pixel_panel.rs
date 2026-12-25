@@ -769,7 +769,7 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
                 }
                 if let Some(reward) = a.collection.open(a.game.clicks, now(), rare) {
                     a.reward = Some(reward);
-                    a.notice = now() + 4;
+                    a.notice = 0;
                     a.toast_start = Instant::now();
                     a.toast_text = reward_name(reward.0, reward.1).into();
                     a.panel_page = 9;
