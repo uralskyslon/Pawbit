@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:padding="2dp">
+    <ImageView android:id="@+id/puff" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:layout_marginBottom="13dp" android:scaleType="fitCenter" android:contentDescription="Пуф"/>
+    <TextView android:id="@+id/count" android:layout_width="match_parent" android:layout_height="14dp"
+        android:layout_gravity="bottom" android:gravity="center" android:textColor="#eeeaf0"
+        android:textSize="10sp" android:maxLines="1"/>
+</FrameLayout>

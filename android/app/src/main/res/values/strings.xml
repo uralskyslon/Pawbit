@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Считает доступные события нажатия в других приложениях для прогресса Пуфа. Текст и содержимое экрана не читаются.</string>
+</resources>

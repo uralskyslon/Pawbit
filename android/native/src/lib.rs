@@ -1,0 +1,141 @@
+use jni::{
+    objects::{JClass, JString},
+    sys::{jint, jintArray, jlong, jstring},
+    JNIEnv,
+};
+use pawbit::{
+    art,
+    collection::{Collection, Kind},
+    game::Game,
+};
+use std::sync::{Mutex, OnceLock};
+
+#[derive(Default)]
+struct State {
+    game: Game,
+    collection: Collection,
+}
+fn state() -> &'static Mutex<State> {
+    static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+    STATE.get_or_init(|| Mutex::new(State::default()))
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_load(mut env: JNIEnv, _: JClass, value: JString) {
+    let Ok(s): Result<String, _> = env.get_string(&value).map(Into::into) else {
+        return;
+    };
+    let mut lines = s.lines();
+    let game = lines.next().and_then(Game::decode).unwrap_or_default();
+    let collection = lines
+        .next()
+        .and_then(Collection::decode)
+        .unwrap_or_default();
+    *state().lock().unwrap() = State { game, collection };
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_snapshot(env: JNIEnv, _: JClass) -> jstring {
+    let s = state().lock().unwrap();
+    env.new_string(format!("{}\n{}", s.game.encode(), s.collection.encode()))
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_tap(_: JNIEnv, _: JClass) {
+    state().lock().unwrap().game.tap();
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_get(_: JNIEnv, _: JClass, field: jint) -> jlong {
+    let s = state().lock().unwrap();
+    match field {
+        0 => s.game.clicks as i64,
+        1 => s.game.coins as i64,
+        2 => s.collection.available(s.game.clicks) as i64,
+        3 => s.game.skin as i64,
+        4 => s.collection.theme as i64,
+        5 => s.collection.equipped_decor as i64,
+        6 => s.collection.next(false) as i64,
+        7 => s.collection.next(true) as i64,
+        _ => 0,
+    }
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_owned(
+    _: JNIEnv,
+    _: JClass,
+    kind: jint,
+    id: jint,
+) -> jint {
+    if id < 0 {
+        return 0;
+    }
+    let s = state().lock().unwrap();
+    let k = match kind {
+        0 => Kind::Skin,
+        1 => Kind::Decor,
+        2 => Kind::Theme,
+        _ => return 0,
+    };
+    s.collection.owns(k, id as usize) as jint
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_select(
+    _: JNIEnv,
+    _: JClass,
+    kind: jint,
+    id: jint,
+) -> jint {
+    if id < 0 {
+        return 0;
+    }
+    let mut s = state().lock().unwrap();
+    let State { game, collection } = &mut *s;
+    match kind {
+        0 => collection.buy_skin(game, id as usize) as jint,
+        1 => collection.equip(Kind::Decor, id as usize) as jint,
+        2 => collection.equip(Kind::Theme, id as usize) as jint,
+        _ => 0,
+    }
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_chest(
+    _: JNIEnv,
+    _: JClass,
+    rare: jint,
+    now: jlong,
+) -> jint {
+    let mut s = state().lock().unwrap();
+    let clicks = s.game.clicks;
+    match s.collection.open(clicks, now.max(0) as u64, rare != 0) {
+        Some((Kind::Skin, id)) => id as jint,
+        Some((Kind::Decor, id)) => 100 + id as jint,
+        Some((Kind::Theme, id)) => 200 + id as jint,
+        None => -1,
+    }
+}
+#[no_mangle]
+pub extern "system" fn Java_org_pawbit_app_Core_frame(
+    env: JNIEnv,
+    _: JClass,
+    skin: jint,
+    pose: jint,
+    decor: jint,
+) -> jintArray {
+    let mut pixels = art::render(skin.max(0) as u32, pose.max(0) as usize % art::POSES);
+    if decor > 0 {
+        let mut overlay = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
+        overlay.icon(57, 0, (decor - 1) as usize, 1);
+        for (p, o) in pixels.iter_mut().zip(overlay.pixels) {
+            if o != 0 {
+                *p = o;
+            }
+        }
+    }
+    let Ok(array) = env.new_int_array(pixels.len() as i32) else {
+        return std::ptr::null_mut();
+    };
+    let pixels: Vec<i32> = pixels.into_iter().map(|p| p as i32).collect();
+    if env.set_int_array_region(&array, 0, &pixels).is_err() {
+        return std::ptr::null_mut();
+    }
+    array.into_raw()
+}

@@ -1,0 +1,47 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'org.pawbit.app'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'org.pawbit.app'
+        minSdk 34
+        targetSdk 35
+        versionCode 5
+        versionName '0.5.0'
+    }
+    if (System.getenv("PAWBIT_KEYSTORE")) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv("PAWBIT_KEYSTORE"))
+                storePassword System.getenv("PAWBIT_STORE_PASSWORD")
+                keyAlias "pawbit"
+                keyPassword System.getenv("PAWBIT_STORE_PASSWORD")
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.release
+    }
+    sourceSets.main.jniLibs.srcDirs = ["$buildDir/generated/rustJniLibs"]
+    buildFeatures { buildConfig true }
+}
+
+def rustBuild = tasks.register("buildRust", Exec) {
+    workingDir rootProject.projectDir.parentFile
+    def output = file("$buildDir/generated/rustJniLibs")
+    outputs.dir(output)
+    inputs.dir(rootProject.file("native/src"))
+    inputs.file(rootProject.file("native/Cargo.toml"))
+    inputs.file(rootProject.file("native/Cargo.lock"))
+    inputs.file(rootProject.file("../Cargo.toml"))
+    inputs.file(rootProject.file("../scripts/build-android-native.ps1"))
+    inputs.file(rootProject.file("../scripts/build-android-native.sh"))
+    inputs.dir(rootProject.file("../src"))
+    def windows = System.getProperty("os.name").toLowerCase().contains("windows")
+    if (windows) {
+        commandLine "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/build-android-native.ps1", "-OutputDir", output.absolutePath
+    } else {
+        commandLine "bash", "scripts/build-android-native.sh", output.absolutePath
+    }
+}
+tasks.named("preBuild").configure { dependsOn rustBuild }

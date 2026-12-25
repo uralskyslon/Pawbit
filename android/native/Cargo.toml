@@ -1,0 +1,20 @@
+[package]
+name = "pawbit-android"
+version = "0.5.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "pawbit_android"
+crate-type = ["cdylib"]
+
+[dependencies]
+pawbit = { path = "../.." }
+jni = { version = "0.21", default-features = false }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

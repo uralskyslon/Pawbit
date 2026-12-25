@@ -1,0 +1,5 @@
+# Pawbit SDK 1. UTF-8. Each line describes one item.
+skin|example.moon|Лунный Пуф|#566889|#ed91af|2
+skin|example.moss|Мшистый Пуф|#63815d|#f1bd86|1
+skin|example.pixel|Пиксельный Пуф|#55596e|#ec91a9|0|puff.txt
+theme|example.peach|Персик|#d77b68|#f2cd91

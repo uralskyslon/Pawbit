@@ -1,0 +1,842 @@
+use super::*;
+use pawbit::ui::{blend, Surface};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const CLASS_NAME: &str = "PawbitPixelPanel";
+const W: i32 = 280;
+const H: i32 = 250;
+const SCALE: i32 = 1;
+const REFRESH: usize = 31;
+const EDGE: u32 = 0xff252b3b;
+const SKIN_LABELS: [&str; 32] = [
+    "Графит",
+    "Лаванда",
+    "Мёд",
+    "Лазурь",
+    "Сумерки",
+    "Туман",
+    "Рубин",
+    "Лес",
+    "Аметист",
+    "Океан",
+    "Коралл",
+    "Мох",
+    "Пыльца",
+    "Кобальт",
+    "Орхидея",
+    "Слива",
+    "Нефрит",
+    "Лагуна",
+    "Гранат",
+    "Олива",
+    "Карамель",
+    "Сапфир",
+    "Ирис",
+    "Ягода",
+    "Сиринь",
+    "Бирюза",
+    "Роза",
+    "Шалфей",
+    "Янтарь",
+    "Ночь",
+    "Вереск",
+    "Вишня",
+];
+const DECOR_LABELS: [&str; 24] = [
+    "Бант",
+    "Росток",
+    "Корона",
+    "Камень",
+    "Фонарь",
+    "Медальон",
+    "Молоточек",
+    "Перо",
+    "Розетка",
+    "Клевер",
+    "Диадема",
+    "Опал",
+    "Маяк",
+    "Камея",
+    "Киянка",
+    "Перо льда",
+    "Шляпа",
+    "Побег",
+    "Венец",
+    "Рубин",
+    "Светляк",
+    "Амулет",
+    "Молот луны",
+    "Перо зари",
+];
+const THEME_LABELS: [&str; 12] = [
+    "Коралл",
+    "Роза",
+    "Лагуна",
+    "Корица",
+    "Ночь",
+    "Лес",
+    "Гранат",
+    "Лёд",
+    "Песок",
+    "Ирис",
+    "Мята",
+    "Слива",
+];
+const TABS: [&str; 7] = [
+    "Магазин",
+    "Скины",
+    "Декор",
+    "Темы",
+    "Сундуки",
+    "Настройки",
+    "Паки",
+];
+pub fn reward_name(kind: Kind, id: usize) -> &'static str {
+    match kind {
+        Kind::Skin => SKIN_LABELS[id],
+        Kind::Decor => DECOR_LABELS[id],
+        Kind::Theme => THEME_LABELS[id],
+    }
+}
+
+pub fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+fn handle() -> HWND {
+    unsafe { FindWindowW(wide(CLASS_NAME).as_ptr(), null()) }
+}
+fn text(s: &mut Vec<(i32, i32, String)>, x: i32, y: i32, v: impl Into<String>) {
+    s.push((x, y, v.into()));
+}
+
+unsafe fn paint(hwnd: HWND) {
+    let Some((g, c, page, offset, notice, reward, global, scale)) = with(|a| {
+        (
+            a.game.clone(),
+            a.collection.clone(),
+            a.panel_page,
+            a.panel_offset,
+            a.notice,
+            a.reward,
+            a.global,
+            a.scale,
+        )
+    }) else {
+        return;
+    };
+    let theme = blend(
+        with(|a| a.theme_color()).unwrap_or(0xffd87869),
+        0xff20242d,
+        7,
+        8,
+    );
+    let accent = with(|a| a.theme_accent()).unwrap_or(0xffe6bc7e);
+    let pale = blend(theme, 0xffffffff, 1, 12);
+    let mut s = Surface::new(W as usize, H as usize);
+    let mut labels = Vec::new();
+    s.round(0, 0, W, H, 9, EDGE);
+    s.round(2, 2, W - 4, H - 4, 7, theme);
+    s.round(6, 29, W - 12, H - 35, 5, pale);
+    s.rect(7, 53, W - 14, H - 60, theme);
+    text(
+        &mut labels,
+        10,
+        7,
+        if page == 7 {
+            "PAWBIT · Проверка".into()
+        } else {
+            format!("Pawbit · {}", TABS[page.min(6)])
+        },
+    );
+    text(&mut labels, 258, 7, "×");
+    s.round(250, 4, 22, 21, 4, EDGE);
+    for (i, t) in TABS.iter().enumerate() {
+        let x = 8 + i as i32 * 38;
+        s.round(
+            x,
+            32,
+            36,
+            19,
+            3,
+            if page == i {
+                blend(theme, 0xffffffff, 1, 3)
+            } else {
+                pale
+            },
+        );
+        let _ = t;
+        s.icon(
+            x + 9,
+            30,
+            i,
+            match i {
+                0 => 3,
+                1 => 0,
+                2 => 1,
+                3 => 2,
+                4 => 3,
+                5 => 2,
+                _ => 2,
+            },
+        );
+    }
+    let available = c.available(g.clicks);
+    text(
+        &mut labels,
+        12,
+        56,
+        format!(
+            "Монеты {}   •   Клики {}   •   Доступно {}",
+            g.coins, g.clicks, available
+        ),
+    );
+    if notice > now() {
+        if let Some((kind, id)) = reward {
+            let name = match kind {
+                Kind::Skin => SKIN_LABELS[id],
+                Kind::Decor => DECOR_LABELS[id],
+                Kind::Theme => THEME_LABELS[id],
+            };
+            text(&mut labels, 12, 222, format!("Получено: {}", name));
+        }
+    }
+    match page {
+        0..=3 => {
+            let count = match page {
+                0 => 7,
+                1 => 32,
+                2 => 24,
+                _ => 12,
+            };
+            for slot in 0..6 {
+                let id = offset + slot + if page == 0 { 1 } else { 0 };
+                if id >= count + if page == 0 { 1 } else { 0 } {
+                    break;
+                }
+                let x = 12 + (slot % 2) as i32 * 130;
+                let y = 75 + (slot / 2) as i32 * 46;
+                let kind = match page {
+                    0 | 1 => Kind::Skin,
+                    2 => Kind::Decor,
+                    _ => Kind::Theme,
+                };
+                let owned = c.owns(kind, id);
+                let equipped = match kind {
+                    Kind::Skin => g.skin as usize == id,
+                    Kind::Decor => c.equipped_decor as usize == id + 1,
+                    Kind::Theme => c.theme as usize == id,
+                };
+                s.round(
+                    x,
+                    y,
+                    126,
+                    41,
+                    5,
+                    if equipped {
+                        blend(theme, accent, 1, 3)
+                    } else {
+                        pale
+                    },
+                );
+                if page <= 1 {
+                    s.skin_preview(x + 3, y + 9, id as u32);
+                } else {
+                    s.icon(x + 4, y + 8, id, if page == 2 { 1 } else { 2 });
+                }
+                let name = match page {
+                    0 | 1 => SKIN_LABELS[id],
+                    2 => DECOR_LABELS[id],
+                    _ => THEME_LABELS[id],
+                };
+                text(
+                    &mut labels,
+                    x + 34,
+                    y + 3,
+                    name.chars().take(12).collect::<String>(),
+                );
+                let status = if equipped {
+                    "Выбрано".into()
+                } else if owned {
+                    "Есть".into()
+                } else if page == 0 {
+                    format!("{} монет", id * 100)
+                } else {
+                    "Сундук".into()
+                };
+                text(&mut labels, x + 34, y + 21, status);
+            }
+            if count > 6 {
+                s.round(10, 218, 40, 22, 4, pale);
+                s.round(230, 218, 40, 22, 4, pale);
+                text(&mut labels, 24, 220, "‹");
+                text(&mut labels, 244, 220, "›");
+                text(
+                    &mut labels,
+                    115,
+                    220,
+                    format!("{}/{}", offset / 6 + 1, (count + 5) / 6),
+                );
+            } else {
+                text(&mut labels, 12, 222, "Выбери предмет");
+            }
+        }
+        4 => {
+            for (i, cost) in [2000, 5000].iter().enumerate() {
+                let x = 12 + i as i32 * 130;
+                s.round(x, 78, 124, 112, 5, EDGE);
+                s.round(x + 2, 80, 120, 108, 4, theme);
+                s.icon(x + 48, 84, i, 3);
+                text(
+                    &mut labels,
+                    x + 12,
+                    112,
+                    if i == 0 {
+                        "Обычный"
+                    } else {
+                        "Редкий"
+                    },
+                );
+                text(&mut labels, x + 12, 130, format!("{} кликов", cost));
+                text(
+                    &mut labels,
+                    x + 12,
+                    153,
+                    if c.next(i == 1) > now() {
+                        let remaining = c.next(i == 1).saturating_sub(now());
+                        format!("{:02}:{:02}", remaining / 60, remaining % 60)
+                    } else if available >= *cost {
+                        "Открыть".into()
+                    } else {
+                        "Недостаточно".into()
+                    },
+                );
+            }
+            text(
+                &mut labels,
+                12,
+                202,
+                "Сундук выдаёт новый предмет из коллекции.",
+            );
+        }
+        5 => {
+            for (i, t) in [
+                format!("Общий ввод  {}", if global { "ВКЛ" } else { "ВЫКЛ" }),
+                format!(
+                    "Автозапуск  {}",
+                    if panel::startup_enabled() {
+                        "ВКЛ"
+                    } else {
+                        "ВЫКЛ"
+                    }
+                ),
+                format!("Размер  {}×", scale),
+                "Открыть папку коллекций".into(),
+                "Выход".into(),
+            ]
+            .iter()
+            .enumerate()
+            {
+                let y = 76 + i as i32 * 31;
+                s.round(14, y, 250, 27, 4, pale);
+                text(&mut labels, 24, y + 5, t.clone());
+            }
+        }
+        6 => {
+            let items = with(|a| a.catalog.items.clone()).unwrap_or_default();
+            for (slot, item) in items.iter().skip(offset).take(6).enumerate() {
+                let x = 12 + (slot % 2) as i32 * 130;
+                let y = 75 + (slot / 2) as i32 * 46;
+                let selected = with(|a| {
+                    a.custom_skin.as_ref() == Some(&item.id)
+                        || a.custom_theme.as_ref() == Some(&item.id)
+                })
+                .unwrap_or(false);
+                s.round(
+                    x,
+                    y,
+                    126,
+                    41,
+                    5,
+                    if selected {
+                        blend(theme, accent, 1, 3)
+                    } else {
+                        pale
+                    },
+                );
+                if item.kind == PackType::Skin {
+                    let pixels = pawbit::sdk::render_item(item, 0);
+                    for yy in 0..22 {
+                        for xx in 0..28 {
+                            let col = pixels[(8 + yy * 4) * art::WIDTH + 15 + xx * 4];
+                            if col != 0 {
+                                s.rect(x + 3 + xx as i32, y + 9 + yy as i32, 1, 1, col);
+                            }
+                        }
+                    }
+                } else {
+                    s.round(x + 5, y + 9, 23, 21, 4, item.base);
+                    s.rect(x + 8, y + 24, 17, 3, item.accent);
+                }
+                text(
+                    &mut labels,
+                    x + 34,
+                    y + 3,
+                    item.name.chars().take(12).collect::<String>(),
+                );
+                text(
+                    &mut labels,
+                    x + 34,
+                    y + 21,
+                    if item.kind == PackType::Skin {
+                        "Скин"
+                    } else {
+                        "Тема"
+                    },
+                );
+            }
+            if items.is_empty() {
+                text(&mut labels, 16, 85, "Паки не найдены");
+            }
+            let errors = with(|a| a.catalog.errors.len()).unwrap_or(0);
+            text(
+                &mut labels,
+                12,
+                222,
+                format!(
+                    "‹   {}/{}   ›   Проверить · {}",
+                    offset / 6 + 1,
+                    (items.len().max(1) + 5) / 6,
+                    errors
+                ),
+            );
+            s.round(8, 218, 40, 22, 4, pale);
+            s.round(232, 218, 38, 22, 4, pale);
+        }
+        _ => {
+            let errors = with(|a| a.catalog.errors.clone()).unwrap_or_default();
+            if errors.is_empty() {
+                text(&mut labels, 12, 78, "Ошибок нет");
+            }
+            for (i, e) in errors.iter().skip(offset).take(7).enumerate() {
+                let short = e
+                    .chars()
+                    .rev()
+                    .take(42)
+                    .collect::<String>()
+                    .chars()
+                    .rev()
+                    .collect::<String>();
+                text(&mut labels, 12, 76 + i as i32 * 20, short);
+            }
+            text(&mut labels, 12, 222, "‹ Пакеты");
+            text(&mut labels, 218, 222, "Далее ›");
+        }
+    }
+    // Text is drawn into the same 32-bit surface. Preserve the transparent rounded corners.
+    let w = (W * SCALE) as usize;
+    let h = (H * SCALE) as usize;
+    let dc = CreateCompatibleDC(null_mut());
+    if dc.is_null() {
+        return;
+    }
+    let mut bi: BITMAPINFO = zeroed();
+    bi.bmiHeader.biSize = size_of::<BITMAPINFOHEADER>() as u32;
+    bi.bmiHeader.biWidth = w as i32;
+    bi.bmiHeader.biHeight = -(h as i32);
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    let mut bits: *mut c_void = null_mut();
+    let bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+    if bmp.is_null() || bits.is_null() {
+        if !bmp.is_null() {
+            DeleteObject(bmp);
+        }
+        DeleteDC(dc);
+        return;
+    }
+    let dst = std::slice::from_raw_parts_mut(bits as *mut u32, w * h);
+    for y in 0..h {
+        for x in 0..w {
+            dst[y * w + x] = s.pixels[(y / SCALE as usize) * W as usize + x / SCALE as usize];
+        }
+    }
+    let old = SelectObject(dc, bmp);
+    let font = CreateFontW(
+        -14,
+        0,
+        0,
+        0,
+        FW_MEDIUM as i32,
+        0,
+        0,
+        0,
+        DEFAULT_CHARSET as u32,
+        OUT_DEFAULT_PRECIS as u32,
+        CLIP_DEFAULT_PRECIS as u32,
+        ANTIALIASED_QUALITY as u32,
+        DEFAULT_PITCH as u32,
+        wide("Segoe UI").as_ptr(),
+    );
+    let oldfont = if !font.is_null() {
+        SelectObject(dc, font)
+    } else {
+        null_mut()
+    };
+    SetBkMode(dc, TRANSPARENT as i32);
+    for (x, y, t) in labels {
+        SetTextColor(dc, 0x00eeeae5);
+        let t = wide(&t);
+        TextOutW(dc, x * SCALE, y * SCALE, t.as_ptr(), (t.len() - 1) as i32);
+    }
+    GdiFlush();
+    for y in 0..h {
+        for x in 0..w {
+            if s.pixels[(y / SCALE as usize) * W as usize + x / SCALE as usize] != 0 {
+                dst[y * w + x] |= 0xff000000;
+            }
+        }
+    }
+    #[cfg(test)]
+    if let Ok(path) = std::env::var("PAWBIT_PREVIEW_DUMP") {
+        use std::io::Write;
+        if let Ok(mut file) = fs::File::create(path) {
+            let mut header = Vec::new();
+            header.extend_from_slice(b"BM");
+            header.extend_from_slice(&(54 + w * h * 4).to_le_bytes()[..4]);
+            header.extend_from_slice(&[0; 4]);
+            header.extend_from_slice(&54u32.to_le_bytes());
+            header.extend_from_slice(&40u32.to_le_bytes());
+            header.extend_from_slice(&(w as i32).to_le_bytes());
+            header.extend_from_slice(&(-(h as i32)).to_le_bytes());
+            header.extend_from_slice(&1u16.to_le_bytes());
+            header.extend_from_slice(&32u16.to_le_bytes());
+            header.extend_from_slice(&[0; 24]);
+            let _ = file.write_all(&header);
+            let bytes = std::slice::from_raw_parts(dst.as_ptr().cast::<u8>(), w * h * 4);
+            let _ = file.write_all(bytes);
+        }
+    }
+    let blend = BLENDFUNCTION {
+        BlendOp: AC_SRC_OVER as u8,
+        BlendFlags: 0,
+        SourceConstantAlpha: 255,
+        AlphaFormat: AC_SRC_ALPHA as u8,
+    };
+    let size = SIZE {
+        cx: w as i32,
+        cy: h as i32,
+    };
+    let src = POINT { x: 0, y: 0 };
+    UpdateLayeredWindow(
+        hwnd,
+        null_mut(),
+        null(),
+        &size,
+        dc,
+        &src,
+        0,
+        &blend,
+        ULW_ALPHA,
+    );
+    if !font.is_null() {
+        SelectObject(dc, oldfont);
+        DeleteObject(font);
+    }
+    SelectObject(dc, old);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+}
+
+unsafe fn action(hwnd: HWND, x: i32, y: i32) {
+    let owner = GetWindow(hwnd, GW_OWNER);
+    if y < 27 && x >= 248 {
+        DestroyWindow(hwnd);
+        return;
+    }
+    if (32..55).contains(&y) && (8..274).contains(&x) {
+        with(|a| {
+            a.panel_page = (((x - 8) / 38) as usize).min(6);
+            a.panel_offset = 0;
+        });
+    } else {
+        let (page, offset) = with(|a| (a.panel_page, a.panel_offset)).unwrap_or((0, 0));
+        if page <= 3 && (75..213).contains(&y) && (12..268).contains(&x) {
+            let slot = ((y - 75) / 46 * 2 + (x - 12) / 130) as usize;
+            let id = offset + slot + if page == 0 { 1 } else { 0 };
+            with(|a| {
+                match page {
+                    0 if id < 8 => {
+                        if a.collection.buy_skin(&mut a.game, id) {
+                            a.custom_skin = None;
+                        }
+                    }
+                    1 if id < 32 => {
+                        if a.collection.buy_skin(&mut a.game, id) {
+                            a.custom_skin = None;
+                        }
+                    }
+                    2 if id < 24 => {
+                        a.collection.equip(Kind::Decor, id);
+                    }
+                    3 if id < 12 => {
+                        if a.collection.equip(Kind::Theme, id) {
+                            a.custom_theme = None;
+                        }
+                    }
+                    _ => {}
+                }
+                if a.custom_skin.is_none() {
+                    a.frames = frames(a.game.skin, a.game.accessory);
+                }
+            });
+        } else if page <= 3 && y >= 216 {
+            let count = match page {
+                1 => 32,
+                2 => 24,
+                3 => 12,
+                _ => 7,
+            };
+            with(|a| {
+                if x < 55 {
+                    a.panel_offset = offset.saturating_sub(6);
+                } else if x > 225 && offset + 6 < count {
+                    a.panel_offset = offset + 6;
+                }
+            });
+        } else if page == 4 && (78..190).contains(&y) && x >= 12 {
+            let rare = x >= 142;
+            with(|a| {
+                if let Some(reward) = a.collection.open(a.game.clicks, now(), rare) {
+                    a.reward = Some(reward);
+                    a.notice = now() + 4;
+                    a.toast_start = Instant::now();
+                    a.toast_text = reward_name(reward.0, reward.1).into();
+                }
+            });
+            refresh_chests(owner);
+        } else if page == 6 && (75..213).contains(&y) && (12..268).contains(&x) {
+            let id = offset + ((y - 75) / 46 * 2 + (x - 12) / 130) as usize;
+            with(|a| a.select_custom(id));
+        } else if page == 6 && y >= 216 {
+            with(|a| {
+                if x < 55 {
+                    a.panel_offset = offset.saturating_sub(6);
+                } else if x > 225 && offset + 6 < a.catalog.items.len() {
+                    a.panel_offset = offset + 6;
+                } else if (55..225).contains(&x) {
+                    a.catalog = pawbit::sdk::scan(&pawbit::storage::collections());
+                    a.panel_page = 7;
+                    a.panel_offset = 0;
+                }
+            });
+        } else if page == 7 && y >= 216 {
+            with(|a| {
+                if x < 200 {
+                    a.panel_page = 6;
+                    a.panel_offset = 0;
+                } else if offset + 7 < a.catalog.errors.len() {
+                    a.panel_offset = offset + 7;
+                } else {
+                    a.panel_page = 6;
+                    a.panel_offset = 0;
+                }
+            });
+        } else if page == 5 && (76..231).contains(&y) {
+            match (y - 76) / 31 {
+                0 => {
+                    let enable = !global_state();
+                    if register_input(owner, enable) {
+                        with(|a| a.global = enable);
+                    }
+                }
+                1 => {
+                    let enable = !panel::startup_enabled();
+                    if !panel::startup_set(enable) {
+                        with(|a| {
+                            a.notice = now() + 4;
+                            a.toast_start = Instant::now();
+                            a.reward = None;
+                            a.toast_text = "Ошибка автозапуска".into();
+                        });
+                        refresh_chests(owner);
+                    }
+                }
+                2 => {
+                    with(|a| a.scale = a.scale % 3 + 1);
+                }
+                3 => {
+                    let path = pawbit::storage::collections();
+                    let _ = fs::create_dir_all(&path);
+                    windows_sys::Win32::UI::Shell::ShellExecuteW(
+                        owner,
+                        wide("open").as_ptr(),
+                        wide(&path.to_string_lossy()).as_ptr(),
+                        null(),
+                        null(),
+                        SW_SHOWNORMAL,
+                    );
+                }
+                4 => {
+                    DestroyWindow(hwnd);
+                    DestroyWindow(owner);
+                    return;
+                }
+                _ => {}
+            }
+        }
+    }
+    draw(owner);
+    reposition(owner);
+    schedule_save(owner);
+    paint(hwnd);
+    sync_refresh(hwnd);
+}
+unsafe fn sync_refresh(hwnd: HWND) {
+    let ticking = with(|a| {
+        a.panel_page == 4 && (a.collection.next(false) > now() || a.collection.next(true) > now())
+    })
+    .unwrap_or(false);
+    if ticking {
+        SetTimer(hwnd, REFRESH, 1000, None);
+    } else {
+        KillTimer(hwnd, REFRESH);
+    }
+}
+fn global_state() -> bool {
+    with(|a| a.global).unwrap_or(false)
+}
+unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    match msg {
+        WM_LBUTTONUP => {
+            action(
+                hwnd,
+                (l as u16 as i16 as i32) / SCALE,
+                (((l >> 16) as u16 as i16) as i32) / SCALE,
+            );
+            0
+        }
+        WM_TIMER if w == REFRESH => {
+            paint(hwnd);
+            sync_refresh(hwnd);
+            0
+        }
+        WM_DESTROY => {
+            KillTimer(hwnd, REFRESH);
+            0
+        }
+        _ => DefWindowProcW(hwnd, msg, w, l),
+    }
+}
+pub unsafe fn open(owner: HWND, page: usize) {
+    let existing = handle();
+    with(|a| {
+        a.panel_page = page.min(6);
+        a.panel_offset = 0;
+    });
+    if !existing.is_null() {
+        paint(existing);
+        sync_refresh(existing);
+        ShowWindow(existing, SW_SHOWNOACTIVATE);
+        return;
+    }
+    let class = wide(CLASS_NAME);
+    let instance = GetModuleHandleW(null());
+    let mut wc: WNDCLASSEXW = zeroed();
+    wc.cbSize = size_of::<WNDCLASSEXW>() as u32;
+    wc.lpfnWndProc = Some(proc);
+    wc.hInstance = instance;
+    wc.hCursor = LoadCursorW(null_mut(), IDC_ARROW);
+    wc.lpszClassName = class.as_ptr();
+    RegisterClassExW(&wc);
+    let (x, y) = placement(owner);
+    let hwnd = CreateWindowExW(
+        WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+        class.as_ptr(),
+        wide("Pawbit").as_ptr(),
+        WS_POPUP,
+        x,
+        y,
+        W * SCALE,
+        H * SCALE,
+        owner,
+        null_mut(),
+        instance,
+        null(),
+    );
+    if !hwnd.is_null() {
+        paint(hwnd);
+        ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        sync_refresh(hwnd);
+    }
+}
+unsafe fn placement(owner: HWND) -> (i32, i32) {
+    let mut r: RECT = zeroed();
+    GetWindowRect(owner, &mut r);
+    let monitor = MonitorFromWindow(owner, MONITOR_DEFAULTTONEAREST);
+    let mut info: MONITORINFO = zeroed();
+    info.cbSize = size_of::<MONITORINFO>() as u32;
+    let bounds = if GetMonitorInfoW(monitor, &mut info) != 0 {
+        info.rcWork
+    } else {
+        RECT {
+            left: 0,
+            top: 0,
+            right: GetSystemMetrics(SM_CXSCREEN),
+            bottom: GetSystemMetrics(SM_CYSCREEN),
+        }
+    };
+    let (w, h) = (W * SCALE, H * SCALE);
+    let right = r.right + 8;
+    let left = r.left - w - 8;
+    let x = if right + w <= bounds.right {
+        right
+    } else if left >= bounds.left {
+        left
+    } else if bounds.right - r.right >= r.left - bounds.left {
+        right
+    } else {
+        left
+    };
+    (
+        x.clamp(bounds.left, (bounds.right - w).max(bounds.left)),
+        (r.bottom - h).clamp(bounds.top, (bounds.bottom - h).max(bounds.top)),
+    )
+}
+pub unsafe fn reposition(owner: HWND) {
+    let hwnd = handle();
+    if hwnd.is_null() {
+        return;
+    }
+    let (x, y) = placement(owner);
+    SetWindowPos(
+        hwnd,
+        null_mut(),
+        x,
+        y,
+        0,
+        0,
+        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+    );
+}
+pub unsafe fn toggle(owner: HWND) {
+    let hwnd = handle();
+    if hwnd.is_null() {
+        open(owner, 1);
+    } else {
+        DestroyWindow(hwnd);
+    }
+}
+#[cfg(test)]
+pub unsafe fn smoke(owner: HWND) -> bool {
+    open(owner, 4);
+    let hwnd = handle();
+    let ok = !hwnd.is_null();
+    if ok {
+        DestroyWindow(hwnd);
+    }
+    ok
+}

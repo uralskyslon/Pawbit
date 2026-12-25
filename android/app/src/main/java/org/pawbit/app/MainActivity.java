@@ -1,0 +1,165 @@
+package org.pawbit.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.*;
+
+public final class MainActivity extends Activity {
+    private static final int BG=0xff1e2129, CARD=0xff292e39, TEXT=0xffeeeaf0, MUTED=0xffaeb7ca, ACCENT=0xff7897b9;
+    private static final String[] TABS={"Играть","Скины","Декор","Темы","Сундуки","Настройки"};
+    private static final String[] SKINS={"Графит","Лаванда","Мёд","Лазурь","Сумерки","Туман","Рубин","Лес","Аметист","Океан","Коралл","Мох","Пыльца","Кобальт","Орхидея","Слива","Нефрит","Лагуна","Гранат","Олива","Карамель","Сапфир","Ирис","Ягода","Сиринь","Бирюза","Роза","Шалфей","Янтарь","Ночь","Вереск","Вишня"};
+    private static final String[] DECOR={"Бант","Росток","Корона","Камень","Фонарь","Медальон","Молоточек","Перо","Розетка","Клевер","Диадема","Опал","Маяк","Камея","Киянка","Перо льда","Шляпа","Побег","Венец","Рубин","Светляк","Амулет","Молот луны","Перо зари"};
+    private static final String[] THEMES={"Коралл","Роза","Лагуна","Корица","Ночь","Лес","Гранат","Лёд","Песок","Ирис","Мята","Слива"};
+    private static final int[] COLORS={0xffd87869,0xff784d72,0xff356d70,0xff80513f,0xff514b83,0xff526d44,0xff854958,0xff426b92,0xff735c45,0xff675786,0xff39776a,0xff6d515f};
+    private final Handler handler=new Handler();
+    private LinearLayout root, body;
+    private HorizontalScrollView nav;
+    private PuffView puff;
+    private TextView counter;
+    private final TextView[] chestButtons=new TextView[2];
+    private int page, offset;
+    private final Runnable tick=new Runnable() { public void run() {
+        if (page == 4) {
+            updateChestButtons();
+            long now=System.currentTimeMillis()/1000;
+            if (Core.get(6)>now || Core.get(7)>now) handler.postDelayed(this, 1000);
+        }
+    }};
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b); GameStore.init(this);
+        if (b != null) { page=b.getInt("page"); offset=b.getInt("offset"); }
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        render();
+    }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page",page); b.putInt("offset",offset); }
+    @Override protected void onResume() { super.onResume(); render(); }
+    @Override protected void onPause() { handler.removeCallbacks(tick); super.onPause(); }
+    private int dp(float n) { return Math.round(n*getResources().getDisplayMetrics().density); }
+    private GradientDrawable box(int color, int radius) {
+        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
+    }
+    private TextView label(String t, int size, int color) {
+        TextView v=new TextView(this); v.setText(t); v.setTextSize(size); v.setTextColor(color); v.setGravity(Gravity.CENTER_VERTICAL); return v;
+    }
+    private TextView button(String t, boolean selected, Runnable click) {
+        TextView v=label(t,14,TEXT); v.setGravity(Gravity.CENTER); v.setPadding(dp(12),dp(8),dp(12),dp(8));
+        v.setBackground(box(selected ? 0xff40536b : CARD, 10)); v.setOnClickListener(w->click.run()); return v;
+    }
+    private void add(LinearLayout l, View v, int width, int height, int margin) {
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width<0?width:dp(width),height<0?height:dp(height));
+        p.setMargins(0,0,dp(margin),dp(margin)); l.addView(v,p);
+    }
+    private void render() {
+        if (isFinishing()) return;
+        handler.removeCallbacks(tick);
+        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
+        root.setPadding(dp(14),dp(12),dp(14),0); setContentView(root);
+        TextView title=label("Pawbit",20,TEXT); title.setTypeface(Typeface.DEFAULT,Typeface.BOLD); add(root,title,-1,34,8);
+        nav=new HorizontalScrollView(this); nav.setHorizontalScrollBarEnabled(false);
+        LinearLayout row=new LinearLayout(this);
+        for (int i=0;i<TABS.length;i++) {
+            final int p=i; add(row,button(TABS[i],i==page,()->{page=p;offset=0;render();}),-2,38,6);
+        }
+        nav.addView(row); add(root,nav,-1,48,8);
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(false);
+        body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); scroll.addView(body);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        if(page==0) gamePage();
+        else if(page<=3) collectionPage(page-1);
+        else if(page==4) {
+            chestPage();
+            long now=System.currentTimeMillis()/1000;
+            if (Core.get(6)>now || Core.get(7)>now) handler.postDelayed(tick,1000);
+        }
+        else settingsPage();
+    }
+    private void gamePage() {
+        int theme=(int)Core.get(4);
+        puff=new PuffView(this); puff.setBackground(box(COLORS[Math.max(0,Math.min(11,theme))] & 0xff7f7f7f,16));
+        add(body,puff,-1,190,8);
+        counter=label(GameStore.count(Core.get(0))+" нажатий",18,TEXT); counter.setGravity(Gravity.CENTER); add(body,counter,-1,34,4);
+        puff.setOnClickListener(v->{ GameStore.tap(this); puff.pat(); counter.setText(GameStore.count(Core.get(0))+" нажатий"); });
+        add(body,label("Монеты  "+Core.get(1)+"     ·     Для сундуков  "+Core.get(2),14,MUTED),-1,36,6);
+        add(body,label("Нажимай на Пуфа или добавь виджет на главный экран.",14,MUTED),-1,-2,8);
+    }
+    private void collectionPage(int kind) {
+        String[] names=kind==0?SKINS:kind==1?DECOR:THEMES;
+        int end=Math.min(names.length,offset+8);
+        for(int i=offset;i<end;i++) {
+            final int id=i;
+            LinearLayout item=new LinearLayout(this); item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setPadding(dp(8),dp(4),dp(8),dp(4)); item.setBackground(box(CARD,12));
+            if(kind==0) { PuffView icon=new PuffView(this); icon.preview(i); add(item,icon,54,46,8); }
+            else {
+                View icon=new View(this); icon.setBackground(box(kind==2?COLORS[i]:COLORS[i%12],8)); add(item,icon,32,32,10);
+            }
+            boolean owned=Core.owned(kind,i)!=0;
+            boolean selected=kind==0?Core.get(3)==i:kind==1?Core.get(5)==i+1:Core.get(4)==i;
+            String detail=selected?"Выбрано":owned?"Выбрать":kind==0 && i<8?(i*100)+" монет":"Из сундука";
+            TextView name=label(names[i]+"  ·  "+detail,14,TEXT); item.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            item.setOnClickListener(v->{ if(Core.owned(kind,id)!=0 || (kind==0 && id<8)) {
+                if(GameStore.select(this,kind,id)) render();
+                else message("Недостаточно монет");
+            }});
+            add(body,item,-1,54,5);
+        }
+        LinearLayout pages=new LinearLayout(this);
+        if(offset>0) add(pages,button("‹ Назад",false,()->{offset-=8;render();}),-2,38,8);
+        if(end<names.length) add(pages,button("Далее ›",false,()->{offset+=8;render();}),-2,38,8);
+        add(body,pages,-1,44,4);
+    }
+    private void chestPage() {
+        long now=System.currentTimeMillis()/1000;
+        add(body,label("Доступно кликов  "+Core.get(2),16,TEXT),-1,38,8);
+        for(int i=0;i<2;i++) {
+            final boolean rare=i==1; int cost=rare?5000:2000;
+            long left=Math.max(0,Core.get(rare?7:6)-now);
+            String status=left>0?String.format(java.util.Locale.ROOT,"%02d:%02d",left/60,left%60):Core.get(2)>=cost?"Открыть":"Не хватает кликов";
+            chestButtons[i]=button((rare?"Редкий":"Обычный")+" · "+cost+" · "+status,false,()->{
+                int reward=GameStore.chest(this,rare);
+                if(reward>=0) {
+                    String name=reward>=200?THEMES[reward-200]:reward>=100?DECOR[reward-100]:SKINS[reward];
+                    new AlertDialog.Builder(this).setTitle("Получено").setMessage(name).setPositiveButton("ОК",null).show();
+                    render();
+                }
+            });
+            add(body,chestButtons[i],-1,52,8);
+        }
+        add(body,label("Каждый сундук открывается раз в 30 минут.",14,MUTED),-1,-2,6);
+    }
+    private void updateChestButtons() {
+        long now=System.currentTimeMillis()/1000;
+        for (int i=0;i<2;i++) {
+            if (chestButtons[i]==null) continue;
+            long left=Math.max(0,Core.get(6+i)-now);
+            int cost=i==0?2000:5000;
+            String status=left>0?String.format(java.util.Locale.ROOT,"%02d:%02d",left/60,left%60):Core.get(2)>=cost?"Открыть":"Не хватает кликов";
+            chestButtons[i].setText((i==0?"Обычный":"Редкий")+" · "+cost+" · "+status);
+        }
+    }
+    private void settingsPage() {
+        add(body,label("Системные нажатия",17,TEXT),-1,36,4);
+        add(body,label("Необязательный доступ через специальные возможности. Android передаёт события нажатий, которые поддерживает приложение.",14,MUTED),-1,-2,10);
+        add(body,button("Настроить доступ",false,()->new AlertDialog.Builder(this)
+            .setTitle("Доступ к событиям нажатий")
+            .setMessage("Pawbit будет считать доступные события нажатия в других приложениях. Текст и содержимое экрана не читаются. Доступ можно отключить в настройках Android. Игры и некоторые приложения могут не передавать события.")
+            .setNegativeButton("Отмена",null).setPositiveButton("Открыть настройки",(d,w)->{
+                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+                catch(Exception e) { message("Настройки недоступны"); }
+            }).show()),-1,44,12);
+        add(body,label("Виджеты",17,TEXT),-1,34,4);
+        add(body,label("Удерживай свободное место на главном экране и выбери виджеты Pawbit 1×1 или 2×2.",14,MUTED),-1,-2,8);
+        add(body,label("Прогресс хранится на устройстве.",14,MUTED),-1,-2,8);
+    }
+    private void message(String text) { Toast.makeText(this,text,Toast.LENGTH_SHORT).show(); }
+}
