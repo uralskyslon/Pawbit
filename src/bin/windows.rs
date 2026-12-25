@@ -399,27 +399,7 @@ mod desktop {
         let now = pixel_panel::now();
         let remaining = [next[0].saturating_sub(now), next[1].saturating_sub(now)];
         let mut header = pawbit::ui::widget_header(remaining, theme, notice > now);
-        if notice > now {
-            if let Some((kind, id)) = reward {
-                let mut s = pawbit::ui::Surface::new(144, 26);
-                s.icon(
-                    12,
-                    1,
-                    id,
-                    match kind {
-                        Kind::Skin => 0,
-                        Kind::Decor => 1,
-                        Kind::Theme => 2,
-                    },
-                );
-                for (p, v) in header.iter_mut().zip(s.pixels) {
-                    if v != 0 {
-                        *p = v;
-                    }
-                }
-            }
-        }
-        if decor > 0 {
+        // Keep the reward hidden during the roll; reveal it only in the result panel.\n        if decor > 0 {
             let mut s = pawbit::ui::Surface::new(art::WIDTH, art::HEIGHT);
             s.icon(57, 0, decor as usize - 1, 1);
             for (p, overlay) in pixels.iter_mut().zip(s.pixels) {
