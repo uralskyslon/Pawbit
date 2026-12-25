@@ -57,10 +57,10 @@ public final class MainActivity extends Activity {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
     }
     private TextView label(String t, int size, int color) {
-        TextView v=new TextView(this); v.setText(t); v.setTextSize(size); v.setTextColor(color); v.setGravity(Gravity.CENTER_VERTICAL); return v;
+        TextView v=new TextView(this); v.setText(t); v.setTextSize(size*1.12f); v.setTextColor(color); v.setGravity(Gravity.CENTER_VERTICAL); return v;
     }
     private TextView button(String t, boolean selected, Runnable click) {
-        TextView v=label(t,14,TEXT); v.setGravity(Gravity.CENTER); v.setPadding(dp(12),dp(8),dp(12),dp(8));
+        TextView v=label(t,16,TEXT); v.setGravity(Gravity.CENTER); v.setPadding(dp(12),dp(8),dp(12),dp(8));
         v.setBackground(box(selected ? ACCENT : CARD, 10)); v.setOnClickListener(w->click.run()); return v;
     }
     private void add(LinearLayout l, View v, int width, int height, int margin) {
@@ -297,7 +297,7 @@ public final class MainActivity extends Activity {
         panel.setPadding(dp(16),dp(14),dp(16),dp(10)); panel.setBackground(box(CARD,18));
         TextView heading=label(rare?"Открываем редкий сундук":"Открываем сундук",18,TEXT);
         heading.setGravity(Gravity.CENTER); panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(38)));
-        TextView hint=label("Лента предметов прокручивается…",12,MUTED); hint.setGravity(Gravity.CENTER);
+        TextView hint=label("Лента прокручивается — награда пока скрыта",14,MUTED); hint.setGravity(Gravity.CENTER);
         panel.addView(hint,new LinearLayout.LayoutParams(-1,dp(28)));
         HorizontalScrollView viewport=new HorizontalScrollView(this); viewport.setHorizontalScrollBarEnabled(false);
         LinearLayout strip=new LinearLayout(this); strip.setGravity(Gravity.CENTER_VERTICAL);
@@ -305,10 +305,10 @@ public final class MainActivity extends Activity {
         String[] pool={"Лесной росток","Лунная шляпа","Коралловый бант","Звёздная пыль","Мятный шарф","Сладкий кекс","Янтарный венец","Снежный друг"};
         for(int i=0;i<34;i++) {
             String item=i==30?won:pool[random.nextInt(pool.length)];
-            TextView tile=label(item,11,i==30?rarityColor(rank):MUTED);
+            TextView tile=label(item,13,MUTED);
             tile.setGravity(Gravity.CENTER); tile.setPadding(dp(12),dp(8),dp(12),dp(8));
-            tile.setBackground(box(i==30?mix(ACCENT,0xffffffff,18):BG,10));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(112),dp(74));
+            tile.setBackground(box(BG,12));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(124),dp(86));
             lp.setMargins(dp(4),0,dp(4),0); strip.addView(tile,lp);
         }
         viewport.addView(strip); panel.addView(viewport,new LinearLayout.LayoutParams(-1,dp(92)));
@@ -317,7 +317,7 @@ public final class MainActivity extends Activity {
         AlertDialog dialog=new AlertDialog.Builder(this).setView(panel).setCancelable(true).create();
         dialog.show();
         viewport.post(()->{
-            int target=dp(30*120 - 120);
+            int target=dp(30*132 - 132);
             final long started=android.os.SystemClock.uptimeMillis();
             final Runnable[] animation=new Runnable[1];
             animation[0]=()->{
@@ -327,7 +327,13 @@ public final class MainActivity extends Activity {
                 viewport.scrollTo((int)(target*eased),0);
                 if(t<1f) handler.postDelayed(animation[0],16);
                 else {
-                    hint.setText("Награда получена!");
+                    // Reveal the winning tile only after the reel has completely stopped.
+                    TextView winningTile=(TextView)strip.getChildAt(30);
+                    winningTile.setText(won);
+                    winningTile.setTextColor(rarityColor(rank));
+                    winningTile.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+                    winningTile.setBackground(box(mix(ACCENT,0xffffffff,24),14));
+                    hint.setText("✦  Награда получена!");
                     result.setText(won+"  ·  "+rarityName(rank)+"\n"+collectionName(reward>=1000?1:reward>=100?1:0,reward>=1000?reward-1000:reward>=200?reward-200:reward>=100?reward-100:reward));
                     result.setTextColor(rarityColor(rank));
                     render();
