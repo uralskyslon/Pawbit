@@ -7,7 +7,7 @@ const W: i32 = 280;
 const H: i32 = 250;
 const SCALE: i32 = 1;
 const REFRESH: usize = 31;
-const EDGE: u32 = 0xff252b3b;
+const EDGE: u32 = 0xff9b6269;
 const SKIN_LABELS: [&str; 32] = [
     "Графит",
     "Лаванда",
@@ -118,6 +118,15 @@ pub fn reward_name(kind: Kind, id: usize) -> &'static str {
         Kind::Theme => THEME_LABELS[id],
     }
 }
+fn rarity_meta(seed: usize) -> (&'static str, u32, &'static str) {
+    match seed % 20 {
+        0..=7 => ("Обычная", 0xff8e9aa8, "Домашний уют"),
+        8..=12 => ("Необычная", 0xff65b99a, "Лесные друзья"),
+        13..=16 => ("Редкая", 0xff6d9ee8, "Звёздный сад"),
+        17..=18 => ("Эпическая", 0xffbd83e8, "Сладкие мечты"),
+        _ => ("Легендарная", 0xffffc66d, "Сказочная ночь"),
+    }
+}
 
 pub fn now() -> u64 {
     SystemTime::now()
@@ -156,13 +165,13 @@ unsafe fn paint(hwnd: HWND) {
         return;
     };
     let theme = blend(
-        with(|a| a.theme_color()).unwrap_or(0xffd87869),
-        0xff20242d,
-        7,
-        8,
+        with(|a| a.theme_color()).unwrap_or(0xffe58e83),
+        0xffffdfc4,
+        2,
+        3,
     );
-    let accent = with(|a| a.theme_accent()).unwrap_or(0xffe6bc7e);
-    let pale = blend(theme, 0xffffffff, 1, 12);
+    let accent = with(|a| a.theme_accent()).unwrap_or(0xffffb86f);
+    let pale = blend(theme, 0xfffff3df, 3, 4);
     let mut s = Surface::new(W as usize, H as usize);
     let mut labels = Vec::new();
     s.round(0, 0, W, H, 9, EDGE);
@@ -173,10 +182,10 @@ unsafe fn paint(hwnd: HWND) {
         &mut labels,
         10,
         7,
-        if page == 8 {
-            "PAWBIT · Проверка".into()
-        } else {
-            format!("Pawbit · {}", TABS[page.min(7)])
+        match page {
+            8 => "PAWBIT · Проверка".into(),
+            9 => "PAWBIT · Открытие сундука".into(),
+            _ => format!("Pawbit · {}", TABS[page.min(7)]),
         },
     );
     text(&mut labels, 258, 7, "×");
@@ -302,7 +311,10 @@ unsafe fn paint(hwnd: HWND) {
                 } else {
                     "Сундук".into()
                 };
-                text(&mut labels, x + 34, y + 21, status);
+                let (rarity, rarity_color, collection) = rarity_meta(id + page * 3);
+                s.round(x + 34, y + 34, 4, 4, 2, rarity_color);
+                text(&mut labels, x + 41, y + 21, format!("{} · {}", rarity, collection.chars().take(9).collect::<String>()));
+                let _ = status;
             }
             if count > 6 {
                 s.round(10, 218, 40, 22, 4, pale);
@@ -437,20 +449,11 @@ unsafe fn paint(hwnd: HWND) {
                     y + 3,
                     item.name.chars().take(12).collect::<String>(),
                 );
-                text(
-                    &mut labels,
-                    x + 34,
-                    y + 21,
-                    if locked {
-                        "Сундук"
-                    } else if item.kind == PackType::Skin {
-                        "Скин"
-                    } else if item.kind == PackType::Hat {
-                        "Шляпа"
-                    } else {
-                        "Тема"
-                    },
-                );
+                let seed = item.id.bytes().fold(0usize, |acc, byte| acc.wrapping_mul(31).wrapping_add(byte as usize));
+                let (rarity, rarity_color, collection) = rarity_meta(seed);
+                s.round(x + 34, y + 34, 4, 4, 2, rarity_color);
+                text(&mut labels, x + 41, y + 21, format!("{} · {}", rarity, collection.chars().take(8).collect::<String>()));
+                if locked { text(&mut labels, x + 34, y + 3, "Сундук"); }
             }
             if items.is_empty() {
                 text(&mut labels, 16, 85, "Паки не найдены");
@@ -540,6 +543,38 @@ unsafe fn paint(hwnd: HWND) {
                 },
             );
         }
+        9 => {
+            let elapsed = with(|a| a.toast_start.elapsed()).unwrap_or_default();
+            let phase = elapsed.as_millis() as usize;
+            s.round(18, 72, 244, 132, 8, EDGE);
+            s.round(20, 74, 240, 128, 7, blend(theme, 0xff241d35, 1, 2));
+            text(&mut labels, 30, 84, "КЕЙС · КОЛЛЕКЦИЯ PAWBIT");
+            for i in 0..5 {
+                let x = 28 + i * 45;
+                let pulse = ((phase / 90 + i * 3) % 4) as u32;
+                let shade = [0xff777b8f, 0xff58a89a, 0xff568bd5, 0xffb16bd4][pulse as usize];
+                s.round(x, 112, 38, 45, 5, shade);
+                s.skin_preview(x + 7, 120, ((phase / 110 + i * 7) % 32) as u32);
+            }
+            s.rect(136, 105, 2, 60, 0xffffe5a6);
+            s.rect(134, 105, 6, 2, 0xffffe5a6);
+            s.rect(134, 163, 6, 2, 0xffffe5a6);
+            if elapsed.as_millis() < 2200 {
+                text(&mut labels, 56, 178, "Ищем сюрприз для Пуфа…");
+            } else {
+                s.round(95, 106, 90, 72, 7, 0xfff0d2f3);
+                if let Some((kind, id)) = reward {
+                    if kind == Kind::Skin { s.skin_preview(124, 119, id as u32); }
+                    else { s.icon(126, 124, id, 3); }
+                    text(&mut labels, 90, 184, reward_name(kind, id));
+                } else {
+                    text(&mut labels, 100, 138, "✦");
+                    let title = with(|a| a.toast_text.clone()).unwrap_or_else(|| "Сюрприз!".into());
+                    text(&mut labels, 82, 184, title.chars().take(18).collect::<String>());
+                }
+                text(&mut labels, 88, 218, "Нажми, чтобы продолжить");
+            }
+        }
         8.. => {
             let errors = with(|a| a.catalog.errors.clone()).unwrap_or_default();
             if errors.is_empty() {
@@ -613,7 +648,7 @@ unsafe fn paint(hwnd: HWND) {
     };
     SetBkMode(dc, TRANSPARENT as i32);
     for (x, y, t) in labels {
-        SetTextColor(dc, 0x00eeeae5);
+        SetTextColor(dc, 0x00613f4b);
         let t = wide(&t);
         TextOutW(dc, x * SCALE, y * SCALE, t.as_ptr(), (t.len() - 1) as i32);
     }
@@ -738,6 +773,7 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
             let rare = x >= 142;
             with(|a| {
                 if a.open_atelier(rare, now()) {
+                    a.panel_page = 9;
                     return;
                 }
                 if let Some(reward) = a.collection.open(a.game.clicks, now(), rare) {
@@ -745,9 +781,12 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
                     a.notice = now() + 4;
                     a.toast_start = Instant::now();
                     a.toast_text = reward_name(reward.0, reward.1).into();
+                    a.panel_page = 9;
                 }
             });
             refresh_chests(owner);
+        } else if page == 9 {
+            with(|a| { a.panel_page = 4; a.panel_offset = 0; });
         } else if page == 7 && (75..213).contains(&y) && (12..268).contains(&x) {
             let id = offset + ((y - 75) / 46 * 2 + (x - 12) / 130) as usize;
             with(|a| {
@@ -852,11 +891,12 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
 }
 unsafe fn sync_refresh(hwnd: HWND) {
     let ticking = with(|a| {
-        a.panel_page == 4 && (a.collection.next(false) > now() || a.collection.next(true) > now())
+        (a.panel_page == 4 && (a.collection.next(false) > now() || a.collection.next(true) > now()))
+            || (a.panel_page == 9 && a.toast_start.elapsed().as_millis() < 2200)
     })
     .unwrap_or(false);
     if ticking {
-        SetTimer(hwnd, REFRESH, 1000, None);
+        SetTimer(hwnd, REFRESH, if with(|a| a.panel_page == 9).unwrap_or(false) { 70 } else { 1000 }, None);
     } else {
         KillTimer(hwnd, REFRESH);
     }
