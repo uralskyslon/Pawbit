@@ -5,6 +5,7 @@ mod desktop {
         art,
         collection::{Collection, Kind},
         game::Game,
+        life::Life,
         mood::{Mood, ACTIVITY_WINDOW},
         pet::{Interaction, PetState},
         sdk::{self, Catalog, Type as PackType},
@@ -16,8 +17,8 @@ mod desktop {
         mem::{size_of, zeroed},
         path::PathBuf,
         ptr::{null, null_mut},
-        time::Instant,
         sync::atomic::{AtomicIsize, Ordering},
+        time::Instant,
     };
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
     use windows_sys::Win32::{
@@ -44,10 +45,12 @@ mod desktop {
     struct App {
         game: Game,
         pet: PetState,
+        life: Life,
         scale: i32,
         global: bool,
         frames: Vec<Vec<u32>>,
         pose: usize,
+        next_right: bool,
         last: Instant,
         recent_taps: Vec<Instant>,
         drag: Option<Drag>,
@@ -83,6 +86,9 @@ mod desktop {
     }
     mod updater {
         include!("../updater.rs");
+    }
+    mod life_ui {
+        include!("../life_ui.rs");
     }
     thread_local! { static APP: RefCell<Option<App>> = const { RefCell::new(None) }; }
     fn with<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
@@ -226,13 +232,17 @@ mod desktop {
         let custom: Vec<&str> = lines.next().unwrap_or("").split('|').collect();
         let mut pet = lines.next().and_then(PetState::decode).unwrap_or_default();
         pet.advance(pixel_panel::now());
+        let mut life = lines.next().and_then(Life::decode).unwrap_or_default();
+        life.init(pixel_panel::now());
         let mut app = App {
             game,
             pet,
+            life,
             scale,
             global,
             frames: art,
             pose: 0,
+            next_right: false,
             last: Instant::now(),
             recent_taps: Vec::new(),
             drag: None,
@@ -291,7 +301,7 @@ mod desktop {
             (
                 a.save_path.clone(),
                 format!(
-                    "{}\n{},{},{},{}\n{}\nU3|{}|{}|{}|{}\n{}\n",
+                    "{}\n{},{},{},{}\n{}\nU3|{}|{}|{}|{}\n{}\n{}\n",
                     a.game.encode(),
                     a.scale,
                     if a.global { 1 } else { 0 },
@@ -306,7 +316,8 @@ mod desktop {
                         .cloned()
                         .collect::<Vec<_>>()
                         .join(","),
-                    a.pet.encode()
+                    a.pet.encode(),
+                    a.life.encode()
                 ),
             )
         });
@@ -397,10 +408,13 @@ mod desktop {
                 a.toast_text.clone(),
             )
         });
-        let Some((scale, mut pixels, total, next, theme, notice, decor, toast)) = frame
-        else {
+        let Some((scale, mut pixels, total, next, theme, notice, decor, toast)) = frame else {
             return false;
         };
+        if with(|a| a.pet.kind == pawbit::pet::PetKind::Tappy).unwrap_or(false) {
+            let pose = with(|a| a.pose).unwrap_or(0);
+            pixels = pawbit::room::tappy(pixels, pose);
+        }
         let now = pixel_panel::now();
         let remaining = [next[0].saturating_sub(now), next[1].saturating_sub(now)];
         let header = pawbit::ui::widget_header(remaining, theme, notice > now);
@@ -581,19 +595,22 @@ mod desktop {
             a.game.tap();
             a.pet.advance(pixel_panel::now());
             a.pet.interact(Interaction::Pet);
+            a.life.observe(a.game.clicks, &a.pet);
             let now = Instant::now();
-            a.recent_taps.retain(|tap| now.duration_since(*tap) <= ACTIVITY_WINDOW);
+            a.recent_taps
+                .retain(|tap| now.duration_since(*tap) <= ACTIVITY_WINDOW);
             a.recent_taps.push(now);
             let waking = a.pose == 3;
-            // A short, readable reaction arc: anticipation → hop → settle.
-            a.pose = 5;
+            // Alternate paws on successive input events, including keyboard events.
+            a.next_right = !a.next_right;
+            a.pose = if a.next_right { 1 } else { 2 };
             a.last = now;
             waking
         })
         .unwrap_or(false);
         refresh_chests(hwnd);
         draw(hwnd);
-        SetTimer(hwnd, ANIM, 105, None);
+        SetTimer(hwnd, ANIM, 75, None);
         if waking {
             SetTimer(hwnd, SLEEP, 30000, None);
         }
@@ -632,12 +649,19 @@ mod desktop {
                 WM_RBUTTONDOWN | WM_RBUTTONUP => Some(1),
                 WM_MBUTTONDOWN | WM_MBUTTONUP => Some(2),
                 WM_XBUTTONDOWN | WM_XBUTTONUP => {
-                    Some(if (info.mouseData >> 16) as u16 == XBUTTON1 { 3 } else { 4 })
+                    Some(if (info.mouseData >> 16) as u16 == XBUTTON1 {
+                        3
+                    } else {
+                        4
+                    })
                 }
                 _ => None,
             };
             if let Some(index) = button {
-                let down = matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN);
+                let down = matches!(
+                    msg,
+                    WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN
+                );
                 let mut pressed = false;
                 with(|a| {
                     pressed = down && !a.held_mouse[index];
@@ -676,8 +700,12 @@ mod desktop {
         } else {
             let keyboard = KEYBOARD_HOOK.swap(0, Ordering::Relaxed) as HHOOK;
             let mouse = MOUSE_HOOK.swap(0, Ordering::Relaxed) as HHOOK;
-            if !keyboard.is_null() { UnhookWindowsHookEx(keyboard); }
-            if !mouse.is_null() { UnhookWindowsHookEx(mouse); }
+            if !keyboard.is_null() {
+                UnhookWindowsHookEx(keyboard);
+            }
+            if !mouse.is_null() {
+                UnhookWindowsHookEx(mouse);
+            }
             GLOBAL_HWND.store(0, Ordering::Relaxed);
             with(|a| {
                 a.held_keys.fill(false);
@@ -824,13 +852,15 @@ mod desktop {
                     ANIM => {
                         let finish = with(|a| {
                             a.pose = match a.pose {
+                                1 | 2 => 7,
                                 5 => 6,
                                 6 => 7,
                                 7 => 0,
                                 _ => 0,
                             };
                             a.pose == 0
-                        }).unwrap_or(true);
+                        })
+                        .unwrap_or(true);
                         if finish {
                             KillTimer(hwnd, ANIM);
                         } else {

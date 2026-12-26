@@ -8,6 +8,14 @@ final class Core {
     static native long petGet(int field);
     static native int petInteract(int action);
     static native int petSetKind(int kind);
+    static native long lifeGet(int field);
+    static native String lifeText(int index);
+    static native long lifeAction(int action,int value);
+    static native int addTask(String title,int weekly,int reward);
+    static native int[] tappyFrame(int[] pixels,int pose);
+    static native int[] roomFrame(int[] pixels);
+    static native String exportBackup(String custom);
+    static native String importBackup(String data);
     static native long get(int field);
     static native int owned(int kind, int id);
     static native int select(int kind, int id);

@@ -23,7 +23,7 @@ import android.widget.*;
 public final class MainActivity extends Activity {
     private int BG=0xff151321, CARD=0xff211d31, TEXT=0xfff7f3ff, MUTED=0xffaaa2bd, ACCENT=0xff8b5cf6, BUTTON=0xff2c263d, OUTLINE=0xff403653, SURFACE=0xff191627;
     private int collectionKind, themeColor;
-    private static final String[] TABS={"Питомец","Скины","Декор","Темы","Кейсы","Настройки","Ателье","Мои скины"};
+    private static final String[] TABS={"Питомец","Скины","Декор","Темы","Кейсы","Настройки","Ателье","Мои скины","Жизнь"};
     private static final String[] SKINS={"Графит","Лаванда","Мёд","Лазурь","Сумерки","Туман","Рубин","Лес","Аметист","Океан","Коралл","Мох","Пыльца","Кобальт","Орхидея","Слива","Нефрит","Лагуна","Гранат","Олива","Карамель","Сапфир","Ирис","Ягода","Сиринь","Бирюза","Роза","Шалфей","Янтарь","Ночь","Вереск","Вишня"};
     private static final String[] DECOR={"Бант","Росток","Корона","Камень","Фонарь","Медальон","Молоточек","Перо","Розетка","Клевер","Диадема","Опал","Маяк","Камея","Киянка","Перо льда","Шляпа","Побег","Венец","Рубин","Светляк","Амулет","Молот луны","Перо зари"};
     private static final String[] THEMES={"Коралл","Роза","Лагуна","Корица","Ночь","Лес","Гранат","Лёд","Песок","Ирис","Мята","Слива"};
@@ -41,6 +41,14 @@ public final class MainActivity extends Activity {
     private TextView counter;
     private final TextView[] chestButtons=new TextView[2];
     private int page, offset;
+    private int lifePage;
+    private TextView focusClock;
+    private final Runnable focusTick=new Runnable(){public void run(){
+        if(page!=8 || lifePage!=3 || focusClock==null) return;
+        long end=Core.lifeGet(3),left=Math.max(0,end-System.currentTimeMillis()/1000);
+        focusClock.setText(end==0?"Сессия не запущена":left==0?"Сессия завершена":String.format(java.util.Locale.ROOT,"%02d:%02d",left/60,left%60));
+        if(end!=0 && left>0) handler.postDelayed(this,1000);
+    }};
     private final Runnable tick=new Runnable() { public void run() {
         if (page == 4) {
             updateChestButtons();
@@ -56,7 +64,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page",page); b.putInt("offset",offset); }
     @Override protected void onResume() { super.onResume(); render(); LockNotice.update(this); Updates.check(this,false); }
-    @Override protected void onPause() { handler.removeCallbacks(tick); handler.removeCallbacks(moodTick); super.onPause(); }
+    @Override protected void onPause() { handler.removeCallbacks(tick); handler.removeCallbacks(moodTick); handler.removeCallbacks(focusTick); super.onPause(); }
     private int dp(float n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private GradientDrawable box(int color, int radius) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); d.setStroke(dp(1),mix(color,0xffffffff,9)); return d;
@@ -80,6 +88,7 @@ public final class MainActivity extends Activity {
         BG=0xff151321; CARD=0xff211d31; ACCENT=0xff8b5cf6; BUTTON=0xff2c263d; OUTLINE=0xff403653; SURFACE=0xff191627;
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         handler.removeCallbacks(tick);
+        handler.removeCallbacks(focusTick);
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
         root.setPadding(dp(14),dp(12),dp(14),0); setContentView(root);
         LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
@@ -106,6 +115,7 @@ public final class MainActivity extends Activity {
         }
         else if(page==6) atelierPage();
         else if(page==7) mySkinsPage();
+        else if(page==8) lifePage();
         else settingsPage();
     }
     private void gamePage() {
@@ -144,6 +154,143 @@ public final class MainActivity extends Activity {
             petStatus.setText(GameStore.petSummary());
             mood.setText("Настроение · "+GameStore.mood());
             if(puff!=null) puff.pat();
+        }
+    }
+    private static final String[] ROOMS={"Тихая комната","Лесной домик","Звёздная студия","Тёплая мастерская"};
+    private static final String[] FURNITURE={"Полка","Растение","Лампа","Подушка"};
+    private void lifePage() {
+        String[] sections={"Комната","Задания","Фокус","История","Резервная копия","Компаньон"};
+        if(lifePage==0) {
+            add(body,label("Жизнь компаньона",20,TEXT),-1,38,8);
+            for(int i=0;i<sections.length;i++) {
+                final int dest=i+1;
+                add(body,button(sections[i]+"  ›",false,()->{lifePage=dest;render();}),-1,46,6);
+            }
+            return;
+        }
+        add(body,button("‹  Жизнь",false,()->{lifePage=0;render();}),-2,38,8);
+        add(body,label(sections[lifePage-1],20,TEXT),-1,36,8);
+        switch(lifePage) {
+            case 1: {
+                android.graphics.Bitmap pet=GameStore.bitmap(0);
+                int[] raw=new int[144*112]; pet.getPixels(raw,0,144,0,0,144,112);
+                ImageView scene=new ImageView(this);
+                scene.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                scene.setImageBitmap(android.graphics.Bitmap.createBitmap(Core.roomFrame(raw),240,156,android.graphics.Bitmap.Config.ARGB_8888));
+                scene.setLayerType(View.LAYER_TYPE_NONE,null);
+                add(body,scene,-1,205,8);
+                add(body,label("Интерьер",15,MUTED),-1,30,4);
+                for(int i=0;i<4;i++) {
+                    final int n=i;
+                    add(body,button(ROOMS[i],Core.lifeGet(0)==i,()->{GameStore.lifeAction(this,0,n);render();}),-1,42,5);
+                }
+                add(body,label("Мебель",15,MUTED),-1,30,4);
+                for(int i=0;i<4;i++) {
+                    final int n=i; boolean on=(Core.lifeGet(1)&(1<<i))!=0;
+                    add(body,button(FURNITURE[i]+(on?" · В комнате":" · Убрано"),on,
+                        ()->{GameStore.lifeAction(this,1,n);render();}),-1,42,5);
+                }
+                break;
+            }
+            case 2:
+                add(body,label("Задачи обновляются ежедневно или еженедельно по UTC. Награда поступает в баланс кликов.",14,MUTED),-1,-2,8);
+                for(int i=0;i<Core.lifeGet(6);i++) {
+                    final int n=i;
+                    TextView task=button(Core.lifeText(i),false,()->{
+                        long reward=GameStore.lifeAction(this,2,n);
+                        message(reward>0?"Получено +"+reward:"Уже выполнено");render();
+                    });
+                    task.setOnLongClickListener(v->{
+                        new AlertDialog.Builder(this).setTitle("Удалить задачу?")
+                            .setNegativeButton("Отмена",null).setPositiveButton("Удалить",(d,w)->{
+                                GameStore.lifeAction(this,6,n);render();
+                            }).show(); return true;
+                    });
+                    add(body,task,-1,48,5);
+                }
+                add(body,button("+ Своя задача",false,this::createTask),-1,44,8);
+                break;
+            case 3: {
+                focusClock=label("",22,TEXT); add(body,focusClock,-1,44,8);
+                long end=Core.lifeGet(3);
+                if(end==0) {
+                    for(int minutes:new int[]{25,50}) {
+                        add(body,button("Начать · "+minutes+" мин",false,()->{
+                            GameStore.lifeAction(this,3,minutes);render();
+                        }),-1,46,6);
+                    }
+                } else {
+                    add(body,button("Получить награду",false,()->{
+                        long reward=GameStore.lifeAction(this,4,0);
+                        message(reward>0?"Получено +"+reward:"Сессия ещё идёт");render();
+                    }),-1,46,6);
+                    add(body,button("Отменить сессию",false,()->{GameStore.lifeAction(this,5,0);render();}),-1,46,6);
+                }
+                add(body,label("Фокус добровольный. Отмена не лишает прогресса.",14,MUTED),-1,-2,8);
+                focusTick.run(); break;
+            }
+            case 4: {
+                long date=Core.lifeGet(2)*1000;
+                String first=java.text.DateFormat.getDateInstance().format(new java.util.Date(date));
+                add(body,label("Знакомство · "+first,16,TEXT),-1,38,6);
+                add(body,label(GameStore.petSummary(),14,MUTED),-1,-2,6);
+                add(body,label("Фокус-сессий · "+Core.lifeGet(4),16,TEXT),-1,38,6);
+                int mask=(int)Core.lifeGet(5);
+                String[] marks={"10 кликов","100 кликов","1000 кликов","10000 кликов","Привязанность 100","Первая фокус-сессия"};
+                for(int i=0;i<marks.length;i++) add(body,label(((mask&(1<<i))!=0?"✓  ":"○  ")+marks[i],15,TEXT),-1,34,4);
+                break;
+            }
+            case 5:
+                add(body,label("Переноси прогресс файлом Pawbit. При импорте общие данные заменяются. Пользовательские паки и настройки устройства могут отличаться.",14,MUTED),-1,-2,10);
+                add(body,button("Экспортировать",false,()->backupPicker(true)),-1,46,6);
+                add(body,button("Импортировать",false,()->backupPicker(false)),-1,46,6);
+                break;
+            case 6:
+                for(int i=0;i<2;i++) {
+                    final int n=i;
+                    add(body,button(i==0?"Пуф":"Таппи",Core.petGet(4)==i,()->{GameStore.species(this,n);render();}),-1,46,6);
+                }
+                break;
+        }
+    }
+    private void createTask() {
+        android.widget.LinearLayout fields=new android.widget.LinearLayout(this);
+        fields.setOrientation(LinearLayout.VERTICAL); fields.setPadding(dp(20),dp(8),dp(20),0);
+        EditText title=new EditText(this); title.setHint("Название задачи"); fields.addView(title);
+        android.widget.CheckBox weekly=new android.widget.CheckBox(this); weekly.setText("Еженедельная"); fields.addView(weekly);
+        new AlertDialog.Builder(this).setTitle("Новая задача").setView(fields).setNegativeButton("Отмена",null)
+            .setPositiveButton("Добавить",(d,w)->{
+                if(!GameStore.addTask(this,title.getText().toString(),weekly.isChecked(),weekly.isChecked()?200:50))
+                    message("Проверь название или лимит задач");
+                render();
+            }).show();
+    }
+    private void backupPicker(boolean export) {
+        Intent i=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE); i.setType(export?"application/octet-stream":"*/*");
+        if(export) i.putExtra(Intent.EXTRA_TITLE,"Pawbit-backup.pawbit");
+        try {startActivityForResult(i,export?701:702);} catch(Exception e) {message("Выбор файла недоступен");}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if((request!=701 && request!=702) || result!=RESULT_OK || data==null || data.getData()==null) return;
+        android.net.Uri uri=data.getData();
+        if(request==701) {
+            try(java.io.OutputStream out=getContentResolver().openOutputStream(uri)) {
+                out.write(GameStore.exportBackup().getBytes(java.nio.charset.StandardCharsets.UTF_8)); message("Копия сохранена");
+            } catch(Exception e) {message("Ошибка экспорта");}
+        } else {
+            try(java.io.InputStream in=getContentResolver().openInputStream(uri)) {
+                java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                byte[] buf=new byte[4096]; int n;
+                while((n=in.read(buf))!=-1) {if(bytes.size()+n>100000) throw new java.io.IOException(); bytes.write(buf,0,n);}
+                String content=bytes.toString("UTF-8");
+                new AlertDialog.Builder(this).setTitle("Восстановить прогресс?")
+                    .setMessage("Текущий прогресс будет заменён.").setNegativeButton("Отмена",null)
+                    .setPositiveButton("Восстановить",(d,w)->{
+                        message(GameStore.importBackup(this,content)?"Прогресс восстановлен":"Неверная копия");render();
+                    }).show();
+            } catch(Exception e) {message("Ошибка чтения копии");}
         }
     }
     private TextView mood, petStatus;
@@ -426,24 +573,15 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2); lp.leftMargin=dp(7); item.addView(title,lp);
         item.setOnClickListener(v->click.run()); item.setContentDescription(TABS[index]); return item;
     }
-    private final class IconView extends View {
-        private final int kind; private final Paint p=new Paint(3);
-        IconView(android.content.Context context,int kind,boolean selected) { super(context); this.kind=kind; p.setColor(selected?0xffeee6ff:0xffaaa2bd); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1.8f)); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); }
-        private void line(Canvas c,float x1,float y1,float x2,float y2){c.drawLine(x1,y1,x2,y2,p);}
-        @Override protected void onDraw(Canvas raw) {
-            super.onDraw(raw); Canvas c=raw; c.save(); c.scale(getWidth()/24f,getHeight()/24f);
-            Path path=new Path();
-            switch(kind) {
-                case 0: path.moveTo(3,11);path.lineTo(12,3);path.lineTo(21,11);path.lineTo(19,11);path.lineTo(19,21);path.lineTo(14,21);path.lineTo(14,15);path.lineTo(10,15);path.lineTo(10,21);path.lineTo(5,21);path.lineTo(5,11);path.close();c.drawPath(path,p);break;
-                case 1: for(int y=4;y<=14;y+=10)for(int x=4;x<=14;x+=10)c.drawRoundRect(x,y,x+6,y+6,1.5f,1.5f,p);break;
-                case 2: path.moveTo(3,15);path.quadTo(12,12,21,15);path.lineTo(20,18);path.lineTo(4,18);path.close();c.drawPath(path,p);c.drawRoundRect(7,5,17,15,2,2,p);line(c,7,8,17,8);break;
-                case 3: path.moveTo(12,2);path.lineTo(14.5f,9);path.lineTo(22,9);path.lineTo(16,14);path.lineTo(18,22);path.lineTo(12,17);path.lineTo(6,22);path.lineTo(8,14);path.lineTo(2,9);path.lineTo(9.5f,9);path.close();c.drawPath(path,p);break;
-                case 4: c.drawRoundRect(3,8,21,20,2,2,p);path.moveTo(3,9);path.lineTo(7,4);path.lineTo(17,4);path.lineTo(21,9);c.drawPath(path,p);line(c,12,8,12,20);break;
-                case 5: c.drawCircle(12,12,7,p);c.drawCircle(12,12,2.5f,p);for(int a=0;a<8;a++){double t=a*Math.PI/4;line(c,12+(float)Math.cos(t)*9,12+(float)Math.sin(t)*9,12+(float)Math.cos(t)*11,12+(float)Math.sin(t)*11);}break;
-                case 6: line(c,5,19,17,7);line(c,14,5,19,10);line(c,4,5,4,9);line(c,2,7,6,7);line(c,19,16,19,20);line(c,17,18,21,18);c.drawCircle(17,6,1.5f,p);break;
-                default: c.drawRoundRect(3,4,18,19,2,2,p);c.drawRoundRect(6,7,21,22,2,2,p);line(c,9,12,18,12);line(c,9,16,18,16);break;
-            }
-            c.restore();
+    private final class IconView extends android.widget.ImageView {
+        IconView(android.content.Context context,int kind,boolean selected) {
+            super(context);
+            int[] icons={R.drawable.tab_0,R.drawable.tab_1,R.drawable.tab_2,R.drawable.tab_3,
+                R.drawable.tab_4,R.drawable.tab_5,R.drawable.tab_6,R.drawable.tab_7,R.drawable.tab_8};
+            setImageResource(icons[Math.max(0,Math.min(kind,icons.length-1))]);
+            setColorFilter(selected?0xffeee6ff:0xffaaa2bd);
+            setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            if(getDrawable()!=null) getDrawable().setFilterBitmap(false);
         }
     }
     private void message(String text) { Toast.makeText(this,text,Toast.LENGTH_SHORT).show(); }

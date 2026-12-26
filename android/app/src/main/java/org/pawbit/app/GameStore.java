@@ -42,6 +42,39 @@ final class GameStore {
         if (Core.petInteract(action) == 0) return false;
         save(); schedule(c); return true;
     }
+    static synchronized void changed(Context c) {init(c);save();schedule(c);}
+    static synchronized boolean species(Context c,int kind) {
+        init(c); if(Core.petSetKind(kind)==0) return false;
+        save(); images.evictAll(); schedule(c); return true;
+    }
+    static synchronized long lifeAction(Context c,int action,int value) {
+        init(c); long result=Core.lifeAction(action,value); save(); schedule(c); return result;
+    }
+    static synchronized boolean addTask(Context c,String title,boolean weekly,int reward) {
+        init(c); if(Core.addTask(title,weekly?1:0,reward)==0) return false;
+        save(); return true;
+    }
+    static synchronized String exportBackup() {
+        return Core.exportBackup(prefs.getInt("customSkin",-1)+","+prefs.getInt("hat",-1));
+    }
+    static synchronized boolean importBackup(Context c,String data) {
+        init(c);
+        String old=prefs.getString("state","");
+        String custom=Core.importBackup(data);
+        if(custom==null) return false;
+        SharedPreferences.Editor e=prefs.edit().putString("beforeImport",old)
+            .remove("customSkin").remove("hat");
+        try {
+            String[] ids=custom.split(",");
+            if(ids.length==2) {
+                int skin=Integer.parseInt(ids[0]),hat=Integer.parseInt(ids[1]);
+                if(skin>=0 && skin<64) e.putInt("customSkin",skin);
+                if(hat>=64 && hat<128) e.putInt("hat",hat);
+            }
+        } catch(NumberFormatException ignored) {}
+        e.putString("state",Core.snapshot()).apply();
+        images.evictAll();schedule(c); return true;
+    }
     static synchronized String petSummary() {
         int fullness=(int)Core.petGet(0), energy=(int)Core.petGet(1), bond=(int)Core.petGet(2);
         String species=Core.petGet(4)==1 ? "Таппи" : "Пуф";
@@ -71,12 +104,14 @@ final class GameStore {
         int skin = (int)Core.get(3), decor = (int)Core.get(5);
         int custom = prefs.getInt("customSkin", -1), hat = prefs.getInt("hat", -1);
         int mobileSkin=Core.mobileGet(0), mobileHat=Core.mobileGet(1);
-        String key = skin + ":" + pose + ":" + decor + ":" + custom + ":" + hat+":"+mobileSkin+":"+mobileHat;
+        int species=(int)Core.petGet(4);
+        String key = skin + ":" + pose + ":" + decor + ":" + custom + ":" + hat+":"+mobileSkin+":"+mobileHat+":"+species;
         Bitmap image = images.get(key);
         if (image == null) {
             int[] pixels = mobileSkin>=0 ? Core.mobileFrame(mobileSkin,pose) :
-                Core.atelierFrame(skin, decor, custom, mobileHat>=0?-1:hat, pose);
-            if(mobileSkin>=0 && mobileHat<0) overlay(pixels,Core.decorLayer(decor,hat));
+                Core.atelierFrame(skin, 0, custom, -1, pose);
+            if(species==1) pixels=Core.tappyFrame(pixels,pose);
+            if(mobileHat<0) overlay(pixels,Core.decorLayer(decor,hat));
             if(mobileHat>=0) overlay(pixels,Core.mobileFrame(mobileHat,pose));
             image = Bitmap.createBitmap(pixels, 144, 112, Bitmap.Config.ARGB_8888);
             images.put(key, image);

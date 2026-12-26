@@ -9,13 +9,20 @@ final class PuffView extends View {
     private final Paint paint = new Paint();
     private int pose;
     private int preview = -1;
+    private boolean right;
+    private final Runnable settle=()->{pose=7;invalidate();};
+    private final Runnable rest=()->{pose=0;invalidate();};
     private final RectF rect = new RectF();
     PuffView(Context c) { super(c); setContentDescription("Пуф"); }
     void preview(int skin) { preview = skin; invalidate(); }
     void pat() {
-        pose = 1; invalidate();
-        postDelayed(() -> { pose = 4; invalidate(); }, 95);
-        postDelayed(() -> { pose = 0; invalidate(); }, 210);
+        removeCallbacks(settle); removeCallbacks(rest);
+        right=!right; pose=right?1:2; invalidate();
+        postDelayed(settle,75);
+        postDelayed(rest,155);
+    }
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(settle); removeCallbacks(rest); super.onDetachedFromWindow();
     }
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c);

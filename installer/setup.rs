@@ -119,7 +119,7 @@ $s.Save()
     for (key, value) in [
         ("DisplayName", "Pawbit"),
         ("UninstallString", uninstall_cmd.as_str()),
-        ("DisplayVersion", "0.8.0"),
+        ("DisplayVersion", "0.13.0"),
     ] {
         let _ = Command::new("reg.exe")
             .args([

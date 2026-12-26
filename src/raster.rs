@@ -5,19 +5,24 @@ const ATLAS: &str = include_str!("../assets/raster-atlas.txt");
 const EMPTY: u32 = 0;
 
 fn hex_color(s: &str) -> u32 {
-    u32::from_str_radix(s, 16).map(|v| 0xff00_0000 | v).unwrap_or(0xff00_0000)
+    u32::from_str_radix(s, 16)
+        .map(|v| 0xff00_0000 | v)
+        .unwrap_or(0xff00_0000)
 }
 
 fn decode_runs(encoded: &str) -> Vec<u8> {
-    let bytes = (0..encoded.len()).step_by(2).filter_map(|i| {
-        u8::from_str_radix(encoded.get(i..i + 2)?, 16).ok()
-    }).collect::<Vec<_>>();
+    let bytes = (0..encoded.len())
+        .step_by(2)
+        .filter_map(|i| u8::from_str_radix(encoded.get(i..i + 2)?, 16).ok())
+        .collect::<Vec<_>>();
     let mut out = Vec::with_capacity(36 * 28);
     let mut cursor = 0usize;
     for _ in 0..28 {
         let mut row_width = 0usize;
         while row_width < 36 {
-            let Some(value) = bytes.get(cursor).copied() else { break };
+            let Some(value) = bytes.get(cursor).copied() else {
+                break;
+            };
             cursor += 1;
             let count = (value >> 3) as usize + 1;
             let color = value & 7;
@@ -38,7 +43,9 @@ fn scale_sprite(indices: &[u8], palette: [u32; 6]) -> Vec<u32> {
     for y in 0..28 {
         for x in 0..36 {
             let color = palette[indices.get(y * 36 + x).copied().unwrap_or(0) as usize];
-            if color == EMPTY { continue; }
+            if color == EMPTY {
+                continue;
+            }
             for dy in 0..4 {
                 for dx in 0..4 {
                     out[(y * 4 + dy) * art::WIDTH + x * 4 + dx] = color;
@@ -55,7 +62,9 @@ pub fn decoration(id: usize) -> Vec<u32> {
         return vec![0; art::WIDTH * art::HEIGHT];
     };
     let fields = line.split('|').collect::<Vec<_>>();
-    if fields.len() != 8 { return vec![0; art::WIDTH * art::HEIGHT]; }
+    if fields.len() != 8 {
+        return vec![0; art::WIDTH * art::HEIGHT];
+    }
     let palette = [
         0,
         hex_color(fields[2]),
@@ -71,7 +80,9 @@ pub fn decoration(id: usize) -> Vec<u32> {
 /// The atlas image is a full-frame 36x28 sprite, not a 4x-scaled overlay.
 pub fn headwear_layer(source: &[u32]) -> Vec<u32> {
     let mut out = vec![0; art::WIDTH * art::HEIGHT];
-    if source.len() != art::WIDTH * art::HEIGHT { return out; }
+    if source.len() != art::WIDTH * art::HEIGHT {
+        return out;
+    }
     let mut min_x = art::WIDTH;
     let mut min_y = art::HEIGHT;
     let mut max_x = 0usize;
@@ -86,7 +97,9 @@ pub fn headwear_layer(source: &[u32]) -> Vec<u32> {
             }
         }
     }
-    if min_x > max_x || min_y > max_y { return out; }
+    if min_x > max_x || min_y > max_y {
+        return out;
+    }
     let src_w = max_x - min_x + 1;
     let src_h = max_y - min_y + 1;
     const MAX_W: usize = 48;
@@ -139,7 +152,9 @@ mod tests {
         for i in 0..24 {
             assert_ne!(decor[i], vec![0; art::WIDTH * art::HEIGHT]);
         }
-        let hats = (0..8).map(|i| hat(i, 0xff8050c0, 0xffffd080)).collect::<Vec<_>>();
+        let hats = (0..8)
+            .map(|i| hat(i, 0xff8050c0, 0xffffd080))
+            .collect::<Vec<_>>();
         assert!(hats.iter().all(|p| p.len() == art::WIDTH * art::HEIGHT));
         for i in 0..8 {
             assert_ne!(hats[i], vec![0; art::WIDTH * art::HEIGHT]);

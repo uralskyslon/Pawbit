@@ -16,18 +16,33 @@ pub enum PetKind {
 }
 impl PetKind {
     fn as_str(self) -> &'static str {
-        match self { Self::Puff => "puff", Self::Tappy => "tappy" }
+        match self {
+            Self::Puff => "puff",
+            Self::Tappy => "tappy",
+        }
     }
     fn parse(value: &str) -> Option<Self> {
-        match value { "puff" => Some(Self::Puff), "tappy" => Some(Self::Tappy), _ => None }
+        match value {
+            "puff" => Some(Self::Puff),
+            "tappy" => Some(Self::Tappy),
+            _ => None,
+        }
     }
     pub const fn display_name(self) -> &'static str {
-        match self { Self::Puff => "Пуф", Self::Tappy => "Таппи" }
+        match self {
+            Self::Puff => "Пуф",
+            Self::Tappy => "Таппи",
+        }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PetMood { Happy, Content, Sleepy, Hungry }
+pub enum PetMood {
+    Happy,
+    Content,
+    Sleepy,
+    Hungry,
+}
 impl PetMood {
     pub const fn label(self) -> &'static str {
         match self {
@@ -40,7 +55,12 @@ impl PetMood {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Interaction { Pet, Feed, Play, Rest }
+pub enum Interaction {
+    Pet,
+    Feed,
+    Play,
+    Rest,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PetState {
@@ -56,15 +76,27 @@ pub struct PetState {
 }
 impl Default for PetState {
     fn default() -> Self {
-        Self { kind: PetKind::Puff, fullness: 100, energy: 100, bond: 0, experience: 0, last_updated: 0 }
+        Self {
+            kind: PetKind::Puff,
+            fullness: 100,
+            energy: 100,
+            bond: 0,
+            experience: 0,
+            last_updated: 0,
+        }
     }
 }
 impl PetState {
     pub fn mood(&self) -> PetMood {
-        if self.energy <= 25 { PetMood::Sleepy }
-        else if self.fullness <= 45 { PetMood::Hungry }
-        else if self.bond >= 100 { PetMood::Content }
-        else { PetMood::Happy }
+        if self.energy <= 25 {
+            PetMood::Sleepy
+        } else if self.fullness <= 45 {
+            PetMood::Hungry
+        } else if self.bond >= 100 {
+            PetMood::Content
+        } else {
+            PetMood::Happy
+        }
     }
 
     /// Apply bounded offline time: fullness drops one point per four hours,
@@ -75,14 +107,27 @@ impl PetState {
             return true;
         }
         let elapsed = now_unix.saturating_sub(self.last_updated);
-        if elapsed < OFFLINE_STEP { return false; }
+        if elapsed < OFFLINE_STEP {
+            return false;
+        }
         let bounded = elapsed.min(MAX_CATCH_UP);
         let steps = bounded / OFFLINE_STEP;
         let hunger_steps = steps / HUNGER_STEP_COUNT;
-        self.fullness = self.fullness.saturating_sub(hunger_steps.min(u8::MAX as u64) as u8).max(MIN_FULLNESS);
-        self.energy = self.energy.saturating_add(steps.min(u8::MAX as u64) as u8).min(100);
-        if elapsed > MAX_CATCH_UP { self.last_updated = now_unix; }
-        else { self.last_updated = self.last_updated.saturating_add(steps.saturating_mul(OFFLINE_STEP)); }
+        self.fullness = self
+            .fullness
+            .saturating_sub(hunger_steps.min(u8::MAX as u64) as u8)
+            .max(MIN_FULLNESS);
+        self.energy = self
+            .energy
+            .saturating_add(steps.min(u8::MAX as u64) as u8)
+            .min(100);
+        if elapsed > MAX_CATCH_UP {
+            self.last_updated = now_unix;
+        } else {
+            self.last_updated = self
+                .last_updated
+                .saturating_add(steps.saturating_mul(OFFLINE_STEP));
+        }
         true
     }
 
@@ -111,16 +156,28 @@ impl PetState {
         }
     }
 
-    pub fn set_kind(&mut self, kind: PetKind) { self.kind = kind; }
+    pub fn set_kind(&mut self, kind: PetKind) {
+        self.kind = kind;
+    }
 
     /// Versioned line format that can be appended to existing save files.
     pub fn encode(&self) -> String {
-        format!("P1|{}|{}|{}|{}|{}|{}", self.kind.as_str(), self.fullness, self.energy, self.bond, self.experience, self.last_updated)
+        format!(
+            "P1|{}|{}|{}|{}|{}|{}",
+            self.kind.as_str(),
+            self.fullness,
+            self.energy,
+            self.bond,
+            self.experience,
+            self.last_updated
+        )
     }
 
     pub fn decode(value: &str) -> Option<Self> {
         let fields: Vec<_> = value.trim().split('|').collect();
-        if fields.len() != 7 || fields[0] != "P1" { return None; }
+        if fields.len() != 7 || fields[0] != "P1" {
+            return None;
+        }
         let state = Self {
             kind: PetKind::parse(fields[1])?,
             fullness: fields[2].parse().ok()?,
@@ -129,7 +186,9 @@ impl PetState {
             experience: fields[5].parse().ok()?,
             last_updated: fields[6].parse().ok()?,
         };
-        if state.fullness > 100 || state.energy > 100 || state.bond > MAX_BOND { return None; }
+        if state.fullness > 100 || state.energy > 100 || state.bond > MAX_BOND {
+            return None;
+        }
         Some(state)
     }
 }
@@ -146,11 +205,18 @@ mod tests {
     }
     #[test]
     fn offline_progress_is_gentle_and_bounded() {
-        let mut pet = PetState { fullness: 100, energy: 20, last_updated: 1_000, ..PetState::default() };
+        let mut pet = PetState {
+            fullness: 100,
+            energy: 20,
+            last_updated: 1_000,
+            ..PetState::default()
+        };
         assert!(pet.advance(1_000 + 24 * 60 * 60));
         assert_eq!(pet.fullness, 94);
         assert_eq!(pet.energy, 100);
-        pet.fullness = 40; pet.energy = 0; pet.last_updated = 1_000;
+        pet.fullness = 40;
+        pet.energy = 0;
+        pet.last_updated = 1_000;
         pet.advance(1_000 + MAX_CATCH_UP + 10_000);
         assert_eq!(pet.fullness, MIN_FULLNESS);
         assert_eq!(pet.energy, 100);
@@ -158,7 +224,12 @@ mod tests {
     }
     #[test]
     fn clock_rollback_does_not_make_needs_worse() {
-        let mut pet = PetState { fullness: 80, energy: 60, last_updated: 10_000, ..PetState::default() };
+        let mut pet = PetState {
+            fullness: 80,
+            energy: 60,
+            last_updated: 10_000,
+            ..PetState::default()
+        };
         assert!(!pet.advance(5_000));
         assert_eq!(pet.fullness, 80);
         assert_eq!(pet.energy, 60);
@@ -166,7 +237,12 @@ mod tests {
     }
     #[test]
     fn care_actions_never_create_critical_needs() {
-        let mut pet = PetState { fullness: 35, energy: 20, bond: 999, ..PetState::default() };
+        let mut pet = PetState {
+            fullness: 35,
+            energy: 20,
+            bond: 999,
+            ..PetState::default()
+        };
         pet.interact(Interaction::Play);
         assert_eq!(pet.fullness, 35);
         assert_eq!(pet.energy, 20);

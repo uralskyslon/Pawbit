@@ -82,7 +82,7 @@ const THEME_LABELS: [&str; 12] = [
     "Мята",
     "Слива",
 ];
-const TABS: [&str; 8] = [
+const TABS: [&str; 9] = [
     "Магазин",
     "Скины",
     "Декор",
@@ -91,6 +91,7 @@ const TABS: [&str; 8] = [
     "Настройки",
     "Паки",
     "Мои скины",
+    "Жизнь",
 ];
 #[derive(Clone, Copy)]
 enum OwnedSkin {
@@ -140,7 +141,7 @@ fn handle() -> HWND {
 fn text(s: &mut Vec<(i32, i32, String)>, x: i32, y: i32, v: impl Into<String>) {
     s.push((x, y, v.into()));
 }
-const TAB_SHORT: [&str; 8] = ["Маг", "Скин", "Дек", "Тем", "Кейс", "Опц", "Пак", "Мои"];
+const TAB_SHORT: [&str; 9] = ["Маг", "Скин", "Дек", "Тем", "Кейс", "Опц", "Пак", "Мои", "Жизнь"];
 
 fn tab_icon(s: &mut Surface, x: i32, y: i32, tab: usize, active: bool) {
     let ink = 0xffe9e2f5;
@@ -240,17 +241,25 @@ unsafe fn paint(hwnd: HWND) {
         match page {
             8 => "PAWBIT · Проверка".into(),
             9 => "PAWBIT · Открытие сундука".into(),
+            10 => "Pawbit · Жизнь".into(),
+            11 => "Pawbit · Комната".into(),
+            12 => "Pawbit · Задания".into(),
+            13 => "Pawbit · Фокус".into(),
+            14 => "Pawbit · История".into(),
+            15 => "Pawbit · Резервная копия".into(),
+            16 => "Pawbit · Компаньон".into(),
+            17 => "Pawbit · Мебель".into(),
             _ => format!("Pawbit · {}", TABS[page.min(7)]),
         },
     );
     text(&mut labels, 258, 7, "×");
     s.round(250, 4, 22, 21, 4, EDGE);
     for (i, _t) in TABS.iter().enumerate() {
-        let x = 8 + i as i32 * 33;
+        let x = 8 + i as i32 * 29;
         s.round(
             x,
             30,
-            31,
+            28,
             24,
             4,
             if page == i {
@@ -259,8 +268,8 @@ unsafe fn paint(hwnd: HWND) {
                 pale
             },
         );
-        tab_icon(&mut s, x + 8, 31, i, page == i);
-        text(&mut labels, x + 5, 44, TAB_SHORT[i]);
+        tab_icon(&mut s, x + 6, 31, i, page == i || (i==8 && page>=10));
+        text(&mut labels, x + 3, 44, TAB_SHORT[i]);
     }
     let available = c.available(g.clicks);
     text(
@@ -614,7 +623,49 @@ unsafe fn paint(hwnd: HWND) {
                 text(&mut labels, 88, 218, "Нажми, чтобы продолжить");
             }
         }
-        8.. => {
+        10..=17 => {
+            use pawbit::life::{ROOMS,FURNITURE};
+            let rows:Vec<String>=with(|a|match page {
+                10=>vec!["Комната".into(),"Задания".into(),"Фокус".into(),"История".into(),"Резервная копия".into(),"Компаньон".into()],
+                11=>Vec::new(),
+                12=>a.life.tasks.iter().skip(offset).take(5).map(|t|format!("{} · +{} · {}",t.title,t.reward,
+                    if t.completed_period==Some(pawbit::life::Life::period(now(),t.weekly)) {"Готово"} else {"Выполнить"})).collect(),
+                13=>vec![if a.life.focus_end==0 {"25 минут".into()} else {format!("Осталось {} с",a.life.focus_end.saturating_sub(now()))},
+                    if a.life.focus_end==0 {"50 минут".into()} else {"Завершить".into()},
+                    "Отменить сессию".into(),format!("Сессий: {}",a.life.sessions)],
+                14=>vec![a.pet.kind.display_name().into(),format!("Знакомство: {} UTC",a.life.first_seen),
+                    format!("Привязанность: {}",a.pet.bond),format!("Опыт: {}",a.pet.experience),
+                    format!("Вехи: {}/6",a.life.milestones.count_ones()),format!("Клики за всё время: {}",a.game.clicks)],
+                15=>vec!["Экспортировать в файл".into(),"Импортировать из файла".into(),"Импорт заменит прогресс".into()],
+                16=>vec![format!("Пуф {}",if a.pet.kind==pawbit::pet::PetKind::Puff {"✓"} else {""}),
+                    format!("Таппи {}",if a.pet.kind==pawbit::pet::PetKind::Tappy {"✓"} else {""}),
+                    "Погладить".into(),"Покормить".into(),"Поиграть".into(),"Отдых".into()],
+                17=>FURNITURE.iter().enumerate().map(|(i,n)|format!("{} · {}",n,
+                    if a.life.furniture&(1<<i)!=0 {"В комнате"} else {"Убрано"})).collect(),
+                _=>Vec::new(),
+            }).unwrap_or_default();
+            if page==11 {
+                if let Some(scene)=with(|a| {
+                    let p=if a.pet.kind==pawbit::pet::PetKind::Tappy {pawbit::room::tappy(a.frames[a.pose].clone(),a.pose)} else {a.frames[a.pose].clone()};
+                    pawbit::room::render(a.life.room,a.life.furniture,&p)
+                }) {
+                    for y in 0..156 {for x in 0..240 {s.rect(20+x as i32,65+y as i32,1,1,scene[y*240+x]);}}
+                }
+                let room=with(|a|a.life.room).unwrap_or(0);
+                text(&mut labels,12,225,format!("{} ›",ROOMS[room]));
+                text(&mut labels,185,225,"Мебель ›");
+            } else {
+                for (i,row) in rows.iter().enumerate() {
+                    s.round(12,75+i as i32*26,256,24,4,pale);
+                    text(&mut labels,18,78+i as i32*26,row.chars().take(38).collect::<String>());
+                }
+            }
+            if page==12 {
+                text(&mut labels,12,222,"‹ / › страницы");
+                text(&mut labels,187,222,"+ Задача");
+            } else {text(&mut labels,12,232,if page==17 {"‹ Комната"} else {"‹ Жизнь"});}
+        }
+        8 => {
             let errors = with(|a| a.catalog.errors.clone()).unwrap_or_default();
             if errors.is_empty() {
                 text(&mut labels, 12, 78, "Ошибок нет");
@@ -633,6 +684,7 @@ unsafe fn paint(hwnd: HWND) {
             text(&mut labels, 12, 222, "‹ Пакеты");
             text(&mut labels, 218, 222, "Далее ›");
         }
+        _ => {}
     }
     // Text is drawn into the same 32-bit surface. Preserve the transparent rounded corners.
     let w = (W * SCALE) as usize;
@@ -756,14 +808,42 @@ unsafe fn action(hwnd: HWND, x: i32, y: i32) {
         DestroyWindow(hwnd);
         return;
     }
-    if (30..55).contains(&y) && (8..274).contains(&x) {
+    if (30..55).contains(&y) && (8..269).contains(&x) {
         with(|a| {
-            a.panel_page = (((x - 8) / 33) as usize).min(7);
+            a.panel_page = if x>=240 {10} else {(((x - 8) / 29) as usize).min(7)};
             a.panel_offset = 0;
         });
     } else {
         let (page, offset) = with(|a| (a.panel_page, a.panel_offset)).unwrap_or((0, 0));
-        if page <= 3 && (75..213).contains(&y) && (12..268).contains(&x) {
+        if page==10 && (75..231).contains(&y) {
+            let dest=11+((y-75)/26) as usize;
+            if dest<=16 {with(|a|a.panel_page=dest);}
+        } else if page==17 && y>=230 {
+            with(|a|a.panel_page=11);
+        } else if (11..=16).contains(&page) && y>=230 && x<100 && page!=11 {
+            with(|a|{a.panel_page=10;a.panel_offset=0;});
+        } else if page==11 && y>=222 {
+            if x>=180 {with(|a|a.panel_page=17);} else {with(|a|a.life.room=(a.life.room+1)%4);}
+        } else if page==17 && (75..179).contains(&y) {
+            life_ui::room_action(4+((y-75)/26) as usize);
+        } else if page==12 && y>=218 {
+            if x>=180 {life_ui::add_task(owner);}
+            else {with(|a|a.panel_offset=if a.panel_offset==0 && a.life.tasks.len()>5 {5} else if a.panel_offset==5 && a.life.tasks.len()>10 {10} else {0});}
+        } else if page==12 && (75..205).contains(&y) {
+            let index=offset+((y-75)/26) as usize;
+            if x>=238 {life_ui::remove_task(owner,index);} else {life_ui::task(index);}
+        } else if page==13 && (75..153).contains(&y) {
+            let row=((y-75)/26) as usize;
+            let active=with(|a|a.life.focus_end!=0).unwrap_or(false);
+            life_ui::focus(match (active,row) {(false,0)=>0,(false,1)=>1,(true,1)=>2,(true,2)=>3,_=>99});
+        } else if page==15 && (75..127).contains(&y) {
+            life_ui::backup(owner,y<101);
+        } else if page==16 && (75..231).contains(&y) {
+            let row=((y-75)/26) as usize;
+            if row<2 {life_ui::species(row);} else if row<6 {
+                with(|a|{let action=match row {2=>pawbit::pet::Interaction::Pet,3=>pawbit::pet::Interaction::Feed,4=>pawbit::pet::Interaction::Play,_=>pawbit::pet::Interaction::Rest};a.pet.interact(action);});
+            }
+        } else if page <= 3 && (75..213).contains(&y) && (12..268).contains(&x) {
             let slot = ((y - 75) / 46 * 2 + (x - 12) / 130) as usize;
             let id = offset + slot + if page == 0 { 1 } else { 0 };
             with(|a| {
@@ -932,6 +1012,7 @@ unsafe fn sync_refresh(hwnd: HWND) {
     let ticking = with(|a| {
         (a.panel_page == 4 && (a.collection.next(false) > now() || a.collection.next(true) > now()))
             || (a.panel_page == 9 && a.toast_start.elapsed().as_millis() < 2200)
+            || (a.panel_page == 13 && a.life.focus_end > now())
     })
     .unwrap_or(false);
     if ticking {
@@ -968,7 +1049,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
 pub unsafe fn open(owner: HWND, page: usize) {
     let existing = handle();
     with(|a| {
-        a.panel_page = page.min(7);
+        a.panel_page = page.min(17);
         a.panel_offset = 0;
     });
     if !existing.is_null() {
