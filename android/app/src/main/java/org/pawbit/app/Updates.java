@@ -44,6 +44,8 @@ final class Updates {
                 } finally { c.disconnect(); }
                 JSONObject release=new JSONObject(json);
                 String tag=release.getString("tag_name").replaceFirst("^v","");
+                String notes=release.optString("body","").trim();
+                if(notes.length()>900) notes=notes.substring(0,900)+"…";
                 a.getSharedPreferences("updates",0).edit().putLong("last",now).apply();
                 if(compare(tag,BuildConfig.VERSION_NAME)<=0) {
                     if(manual) show(a,()->Toast.makeText(a,"Версия актуальна",Toast.LENGTH_SHORT).show());
@@ -69,7 +71,7 @@ final class Updates {
                 if(apk.exists() && !apk.delete()) throw new IOException("Не удалось заменить APK");
                 if(!temp.renameTo(apk)) throw new IOException("Не удалось сохранить APK");
                 show(a,()->new AlertDialog.Builder(a).setTitle("Обновление "+tag)
-                    .setMessage("APK скачан и проверен. Android запросит подтверждение установки.")
+                    .setMessage("APK скачан и проверен. Android запросит подтверждение установки.\n\n"+(notes.isEmpty()?"Исправления и улучшения Pawbit.":notes))
                     .setNegativeButton("Позже",null).setPositiveButton("Установить",(d,w)->install(a)).show());
             } catch(Exception e) {
                 if(manual) show(a,()->new AlertDialog.Builder(a).setTitle("Проверка обновлений").setMessage(e.getMessage()).setPositiveButton("ОК",null).show());

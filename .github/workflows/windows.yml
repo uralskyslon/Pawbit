@@ -58,14 +58,26 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
-      - name: Build APK
+      - name: Configure persistent Android signing key
+        env:
+          PAWBIT_ANDROID_KEYSTORE_BASE64: ${{ secrets.PAWBIT_ANDROID_KEYSTORE_BASE64 }}
+          PAWBIT_STORE_PASSWORD: ${{ secrets.PAWBIT_STORE_PASSWORD }}
+        run: |
+          test -n "$PAWBIT_ANDROID_KEYSTORE_BASE64" || (echo "Missing repository secret PAWBIT_ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$PAWBIT_STORE_PASSWORD" || (echo "Missing repository secret PAWBIT_STORE_PASSWORD" && exit 1)
+          echo "$PAWBIT_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pawbit-release.jks"
+          echo "PAWBIT_KEYSTORE=$RUNNER_TEMP/pawbit-release.jks" >> "$GITHUB_ENV"
+          echo "PAWBIT_STORE_PASSWORD=$PAWBIT_STORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed Android APK
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
-          gradle -p android :app:assembleDebug
+          gradle -p android :app:assembleRelease
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/release/app-release.apk release-apk/Pawbit-Android.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Pawbit-Android-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: Pawbit-Android
+          path: release-apk/Pawbit-Android.apk
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -85,7 +97,7 @@ jobs:
       - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
-          name: Pawbit-Android-debug
+          name: Pawbit-Android
           path: release-assets/android
       - name: Create executable checksum manifest
         run: |
@@ -93,15 +105,15 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.13.0
+          tag_name: v0.13.1
           target_commitish: ${{ github.sha }}
-          name: Pawbit 0.13.0
+          name: Pawbit 0.13.1
           draft: false
           prerelease: false
           make_latest: true
           fail_on_unmatched_files: true
           body: |
-            ## Pawbit 0.13.0
+            ## Pawbit 0.13.1
 
             - Добавлена комната с пиксельными интерьерами и мебелью.
             - Добавлен второй компаньон Таппи с отдельным выбором.
@@ -111,14 +123,14 @@ jobs:
             - Улучшены меню, пиксельные иконки, карточка проекта и анимации питомца.
             - Обновлены растровые декорации, шляпы и поддержка пользовательских спрайтов.
             - Обновления Windows проверяют SHA-256 исполняемого файла, поэтому исправления без смены номера версии тоже обнаруживаются.
-            - Данные приложения хранятся локально; обязательная облачная синхронизация не требуется.
+            - Android выпускается как APK с постоянной подписью, чтобы новые версии устанавливались поверх предыдущих без удаления приложения и потери данных.\n            - Приложение показывает заметки релиза перед установкой обновления.\n            - Данные приложения хранятся локально; обязательная облачная синхронизация не требуется.
 
             ### Файлы
             - Pawbit-Setup.exe — установщик Windows.
             - Pawbit-Windows.zip — переносимая версия Windows.
-            - app-debug.apk — отладочная Android-сборка для ручной установки и тестирования. Она может не обновить ранее установленную подписанную версию.
+            - Pawbit-Android.apk — подписанная Android-сборка для установки поверх предыдущей версии.
           files: |
             release-assets/windows/Pawbit-Windows.zip
             release-assets/windows/Pawbit.exe.sha256
             release-assets/installer/Pawbit-Setup.exe
-            release-assets/android/*.apk
+            release-assets/android/Pawbit-Android.apk
