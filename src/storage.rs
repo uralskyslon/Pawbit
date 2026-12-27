@@ -92,4 +92,12 @@ pub fn prepare() {
             include_str!("../collections/atelier/pack.txt"),
         );
     }
+    for (name, files) in crate::bundled::PACKS {
+        let dest = packs.join(name);
+        if !dest.exists() && fs::create_dir_all(&dest).is_ok() {
+            for (file, contents) in *files {
+                let _ = fs::write(dest.join(file), contents);
+            }
+        }
+    }
 }

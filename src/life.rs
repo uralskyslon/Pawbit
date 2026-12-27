@@ -24,6 +24,7 @@ pub struct Life {
     pub focus_end: u64,
     pub focus_reward: u64,
     pub sessions: u64,
+    pub active_seconds: u64,
     pub milestones: u8,
     pub tasks: Vec<Task>,
 }
@@ -36,6 +37,7 @@ impl Default for Life {
             focus_end: 0,
             focus_reward: 0,
             sessions: 0,
+            active_seconds: 0,
             milestones: 0,
             tasks: vec![
                 Task {
@@ -180,7 +182,7 @@ impl Life {
             .collect::<Vec<_>>()
             .join(",");
         format!(
-            "L1|{}|{}|{}|{}|{}|{}|{}|{}",
+            "L2|{}|{}|{}|{}|{}|{}|{}|{}|{}",
             self.room,
             self.furniture,
             self.first_seen,
@@ -188,12 +190,13 @@ impl Life {
             self.focus_reward,
             self.sessions,
             self.milestones,
-            tasks
+            tasks,
+            self.active_seconds
         )
     }
     pub fn decode(s: &str) -> Option<Self> {
         let p: Vec<_> = s.split('|').collect();
-        if p.len() != 9 || p[0] != "L1" {
+        if !((p.len() == 9 && p[0] == "L1") || (p.len() == 10 && p[0] == "L2")) {
             return None;
         }
         let room = p[1].parse().ok()?;
@@ -244,6 +247,7 @@ impl Life {
             focus_end: p[4].parse().ok()?,
             focus_reward,
             sessions: p[6].parse().ok()?,
+            active_seconds: if p[0] == "L2" { p[9].parse().ok()? } else { 0 },
             milestones,
             tasks,
         })

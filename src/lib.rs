@@ -1,4 +1,5 @@
 pub mod art;
+mod bundled;
 pub mod atelier;
 pub mod collection;
 pub mod game;

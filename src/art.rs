@@ -196,34 +196,79 @@ impl Canvas {
     }
 }
 
-/// Pose 0 rests, 1 and 2 tap alternate paws, 3 sleeps.
+/// A compact keyboard, drawn once into each cached animation frame.
+fn keyboard(c: &mut Canvas, pose: usize) {
+    let rim = 0xff252638;
+    let shell = 0xff41435d;
+    let key = 0xff747994;
+    let top = 0xffa0a6bc;
+    c.round(11, 86, 122, 25, 6, rim);
+    c.round(13, 87, 118, 20, 4, shell);
+    for row in 0..3 {
+        for col in 0..12 {
+            let x = 17 + col * 9 + (row % 2) * 2;
+            let y = 89 + row * 5;
+            let pressed = (pose == 1 && (2..=4).contains(&col) && row == 1)
+                || (pose == 2 && (7..=9).contains(&col) && row == 1);
+            c.round(x, y, 7, 4, 2, if pressed { 0xffb58af6 } else { rim });
+            c.round(x + 1, y + 1, 5, 2, 1, if pressed { 0xffe6c6ff } else { key });
+        }
+    }
+    c.round(39, 103, 55, 4, 2, rim);
+    c.round(41, 103, 51, 2, 1, top);
+    c.round(19, 103, 14, 3, 1, key);
+    c.round(100, 103, 22, 3, 1, key);
+    c.put(126, 100, 0xff8adcc2);
+}
+
+/// Original soft-bodied Puffs. Poses 1/2 press opposite halves of the keyboard.
 pub fn render(skin: u32, pose: usize) -> Vec<Color> {
     let p = skin_palette(skin);
     let mut c = Canvas::new();
-    // Little curled tail, behind the body.
-    c.ellipse(111, 53, 30, 35, p.edge);
-    c.ellipse(114, 56, 24, 29, p.shade);
-    c.ellipse(119, 57, 17, 17, p.base);
-    c.ellipse(123, 61, 8, 8, p.edge);
-    c.ellipse(125, 63, 4, 4, p.light);
-    // Square ears and their inset centers.
-    for x in [25, 91] {
-        c.round(x, 10, 28, 29, 7, p.edge);
-        c.round(x + 2, 12, 24, 25, 5, p.base);
-        c.round(x + 6, 16, 16, 14, 4, p.cheek);
+    // A curled fin and four families of head silhouettes.
+    c.ellipse(108, 48, 34, 37, p.edge);
+    c.ellipse(111, 50, 28, 31, p.shade);
+    c.ellipse(115, 51, 21, 21, p.base);
+    c.ellipse(120, 55, 10, 10, p.edge);
+    c.ellipse(122, 57, 6, 6, p.light);
+    match (skin / 4) % 4 {
+        0 => {
+            for x in [34, 94] {
+                c.line(x, 32, x - 5, 15, 11, p.edge);
+                c.line(x, 31, x - 5, 16, 7, p.base);
+                c.ellipse(x - 11, 9, 12, 12, p.edge);
+                c.ellipse(x - 9, 10, 8, 8, p.cheek);
+            }
+        }
+        1 => {
+            for (x, flip) in [(31, -1), (102, 1)] {
+                c.line(x, 32, x + flip * 9, 16, 11, p.edge);
+                c.line(x, 31, x + flip * 9, 17, 7, p.light);
+                c.ellipse(x + flip * 9 - 5, 12, 10, 9, p.cheek);
+            }
+        }
+        2 => {
+            c.ellipse(47, 13, 42, 24, p.edge);
+            c.ellipse(49, 15, 38, 21, p.base);
+            c.ellipse(59, 15, 19, 9, p.light);
+        }
+        _ => {
+            for x in [29, 99] {
+                c.ellipse(x, 17, 17, 23, p.edge);
+                c.ellipse(x + 2, 19, 13, 18, p.base);
+                c.ellipse(x + 4, 21, 8, 9, p.cheek);
+            }
+        }
     }
-    // A soft, slightly uneven cloud silhouette.
-    c.round(17, 25, 106, 65, 20, p.edge);
-    c.round(19, 27, 102, 61, 18, p.shade);
-    c.round(20, 27, 99, 55, 17, p.base);
-    c.ellipse(28, 28, 34, 13, p.light);
-    c.ellipse(33, 30, 18, 5, p.shine);
-    // Tuft between the ears.
-    c.line(68, 27, 64, 20, 5, p.edge);
-    c.line(70, 27, 75, 20, 5, p.edge);
-    c.line(68, 27, 65, 21, 2, p.light);
-    c.line(71, 27, 75, 21, 2, p.light);
-    // Eyes, cheeks and a tiny mouth.
+    // Layered body with a lit crown, a shaded belly and a few clustered pixels.
+    c.ellipse(17, 24, 106, 65, p.edge);
+    c.ellipse(19, 26, 102, 61, p.shade);
+    c.ellipse(20, 25, 99, 55, p.base);
+    c.ellipse(28, 28, 36, 12, p.light);
+    c.round(34, 30, 15, 3, 2, p.shine);
+    c.put(52, 33, p.shine);
+    c.ellipse(49, 67, 41, 15, p.light);
+    // Eyes and muzzle stay crisp at the widget's native size.
     if pose == 3 {
         c.line(38, 53, 50, 55, 3, p.edge);
         c.line(81, 55, 93, 53, 3, p.edge);
@@ -235,7 +280,8 @@ pub fn render(skin: u32, pose: usize) -> Vec<Color> {
                 c.line(82, 54, 95, 52, 3, p.edge);
                 continue;
             }
-            c.ellipse(x, 43, 16, 20, p.edge);
+            c.ellipse(x - 1, 42, 17, 21, p.shade);
+            c.ellipse(x, 43, 15, 19, p.edge);
             c.ellipse(x + 3, 45, 6, 7, 0xfff8fff4);
             c.ellipse(x + 9, 55, 3, 3, p.light);
         }
@@ -244,18 +290,24 @@ pub fn render(skin: u32, pose: usize) -> Vec<Color> {
     }
     c.ellipse(27, 61, 12, 7, p.cheek);
     c.ellipse(94, 61, 12, 7, p.cheek);
-    // Both paws move during each beat.
+    keyboard(&mut c, pose);
+    // Arms move with the paws, so the stroke reads as a connected gesture.
     let (left, right) = match pose {
-        1 => (68, 88),
-        2 => (88, 68),
-        4 => (67, 67),
-        5 => (88, 88),
-        6 => (72, 78),
-        7 => (78, 72),
-        _ => (83, 83),
+        1 => (88, 76),
+        2 => (76, 88),
+        4 => (73, 73),
+        5 => (89, 89),
+        6 => (78, 82),
+        7 => (82, 78),
+        _ => (82, 82),
     };
-    c.paw(24, left, p);
-    c.paw(76, right, p);
+    for (x, y) in [(30, left), (80, right)] {
+        c.line(x + 7, 72, x + 10, y + 3, 15, p.edge);
+        c.line(x + 10, y + 3, x + 15, y + 8, 15, p.edge);
+        c.line(x + 7, 72, x + 10, y + 3, 11, p.shade);
+        c.line(x + 10, y + 3, x + 15, y + 8, 11, p.shade);
+        c.paw(x, y, p);
+    }
     if skin >= 4 {
         let pattern = (skin - 4) % 4;
         match pattern {

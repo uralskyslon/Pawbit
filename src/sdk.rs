@@ -95,7 +95,7 @@ fn valid_sprite_name(s: &str) -> bool {
         && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
-fn parse_sprite(s: &str) -> Result<Vec<Vec<u8>>, &'static str> {
+pub(crate) fn parse_sprite(s: &str) -> Result<Vec<Vec<u8>>, &'static str> {
     let frames: Vec<_> = s
         .trim_start_matches('\u{feff}')
         .trim()

@@ -32,6 +32,7 @@ mod desktop {
     const SAVE: usize = 2;
     const SLEEP: usize = 3;
     const HEADER: usize = 8;
+    const TIME: usize = 9;
     const CLASS: &str = "PawbitDesktopPuff";
     static GLOBAL_HWND: AtomicIsize = AtomicIsize::new(0);
     static KEYBOARD_HOOK: AtomicIsize = AtomicIsize::new(0);
@@ -52,6 +53,7 @@ mod desktop {
         pose: usize,
         next_right: bool,
         last: Instant,
+        time_mark: Instant,
         recent_taps: Vec<Instant>,
         drag: Option<Drag>,
         save_path: PathBuf,
@@ -244,6 +246,7 @@ mod desktop {
             pose: 0,
             next_right: false,
             last: Instant::now(),
+            time_mark: Instant::now(),
             recent_taps: Vec::new(),
             drag: None,
             save_path: path,
@@ -297,6 +300,9 @@ mod desktop {
     }
     fn persist() {
         let data = with(|a| {
+            let seconds = a.time_mark.elapsed().as_secs();
+            a.life.active_seconds = a.life.active_seconds.saturating_add(seconds);
+            a.time_mark += std::time::Duration::from_secs(seconds);
             a.save_pending = false;
             (
                 a.save_path.clone(),
@@ -610,7 +616,7 @@ mod desktop {
         .unwrap_or(false);
         refresh_chests(hwnd);
         draw(hwnd);
-        SetTimer(hwnd, ANIM, 75, None);
+        SetTimer(hwnd, ANIM, 30, None);
         if waking {
             SetTimer(hwnd, SLEEP, 30000, None);
         }
@@ -851,20 +857,16 @@ mod desktop {
                     }
                     ANIM => {
                         let finish = with(|a| {
-                            a.pose = match a.pose {
-                                1 | 2 => 7,
-                                5 => 6,
-                                6 => 7,
-                                7 => 0,
-                                _ => 0,
-                            };
+                            let elapsed = a.last.elapsed().as_millis();
+                            if elapsed >= 110 { a.pose = 0; }
+                            else if elapsed >= 50 { a.pose = 7; }
                             a.pose == 0
                         })
                         .unwrap_or(true);
                         if finish {
                             KillTimer(hwnd, ANIM);
                         } else {
-                            SetTimer(hwnd, ANIM, 85, None);
+                            SetTimer(hwnd, ANIM, 30, None);
                         }
                         draw(hwnd);
                     }
@@ -872,6 +874,7 @@ mod desktop {
                         KillTimer(hwnd, SAVE);
                         persist();
                     }
+                    TIME => persist(),
                     SLEEP => {
                         KillTimer(hwnd, SLEEP);
                         let remaining =
@@ -898,6 +901,7 @@ mod desktop {
                 KillTimer(hwnd, SAVE);
                 KillTimer(hwnd, SLEEP);
                 KillTimer(hwnd, HEADER);
+                KillTimer(hwnd, TIME);
                 if with(|a| a.global).unwrap_or(false) {
                     register_input(hwnd, false);
                 }
@@ -1170,6 +1174,7 @@ mod desktop {
             ShowWindow(hwnd, SW_SHOWNOACTIVATE);
             updater::check(false);
             SetTimer(hwnd, SLEEP, 30000, None);
+            SetTimer(hwnd, TIME, 60000, None);
             let mut msg: MSG = zeroed();
             loop {
                 let result = GetMessageW(&mut msg, null_mut(), 0, 0);

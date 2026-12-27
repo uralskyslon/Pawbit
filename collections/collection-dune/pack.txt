@@ -1,0 +1,15 @@
+# Песчаный караван — original Pawbit collection
+skin|atelier.dune.skin0|Бархан|#bd8455|#f1bb8f|0|skin-0.txt
+skin|atelier.dune.skin1|Скарабей|#a96c5a|#a5dfd1|1|skin-1.txt
+skin|atelier.dune.skin2|Мираж|#c19a55|#e7a5cd|2|skin-2.txt
+skin|atelier.dune.skin3|Оазис|#718c91|#e9d993|3|skin-3.txt
+skin|atelier.dune.skin4|Яшма|#bd8455|#f1bb8f|0|skin-4.txt
+skin|atelier.dune.skin5|Песок|#a96c5a|#a5dfd1|1|skin-5.txt
+skin|atelier.dune.skin6|Пальма|#c19a55|#e7a5cd|2|skin-6.txt
+skin|atelier.dune.skin7|Закат|#718c91|#e9d993|3|skin-7.txt
+hat|atelier.dune.hat0|Бархан · убор|#bd8455|#efbb96|0|hat-0.txt
+hat|atelier.dune.hat1|Скарабей · убор|#a96c5a|#efbb96|1|hat-1.txt
+hat|atelier.dune.hat2|Мираж · убор|#c19a55|#efbb96|2|hat-2.txt
+hat|atelier.dune.hat3|Оазис · убор|#718c91|#efbb96|3|hat-3.txt
+theme|atelier.dune.theme0|Песчаный караван · 1|#bd8455|#e5b6eb
+theme|atelier.dune.theme1|Песчаный караван · 2|#a96c5a|#e5b6eb

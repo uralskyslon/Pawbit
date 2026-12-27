@@ -1,0 +1,15 @@
+# Неоновый квартал — original Pawbit collection
+skin|atelier.neon.skin0|Импульс|#8b57b5|#a5dfd1|0|skin-0.txt
+skin|atelier.neon.skin1|Лазер|#3b97a4|#e7a5cd|1|skin-1.txt
+skin|atelier.neon.skin2|Вольт|#bd5894|#e9d993|2|skin-2.txt
+skin|atelier.neon.skin3|Пиксель|#5266b4|#f1bb8f|3|skin-3.txt
+skin|atelier.neon.skin4|Шум|#8b57b5|#a5dfd1|0|skin-4.txt
+skin|atelier.neon.skin5|Реле|#3b97a4|#e7a5cd|1|skin-5.txt
+skin|atelier.neon.skin6|Плазма|#bd5894|#e9d993|2|skin-6.txt
+skin|atelier.neon.skin7|Трасса|#5266b4|#f1bb8f|3|skin-7.txt
+hat|atelier.neon.hat0|Импульс · убор|#8b57b5|#efbb96|0|hat-0.txt
+hat|atelier.neon.hat1|Лазер · убор|#3b97a4|#efbb96|1|hat-1.txt
+hat|atelier.neon.hat2|Вольт · убор|#bd5894|#efbb96|2|hat-2.txt
+hat|atelier.neon.hat3|Пиксель · убор|#5266b4|#efbb96|3|hat-3.txt
+theme|atelier.neon.theme0|Неоновый квартал · 1|#8b57b5|#e5b6eb
+theme|atelier.neon.theme1|Неоновый квартал · 2|#3b97a4|#e5b6eb

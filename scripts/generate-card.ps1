@@ -26,14 +26,14 @@ $g.DrawString('Pawbit',$fontTitle,$white,52,92)
 $g.DrawString('Пиксельный компаньон',$fontSub,$muted,57,185)
 $g.DrawString('для Windows и Android',$fontSub,$muted,57,220)
 $g.FillRectangle($panel,58,306,330,40)
-$g.DrawString('RUST  /  LOCAL-FIRST  /  MIT',$fontTag,$accent,69,316)
-$g.DrawString('Питомцы · коллекции · фокус',$fontTag,$muted,58,395)
+$g.DrawString('v0.14  /  WINDOWS + ANDROID',$fontTag,$accent,69,316)
+$g.DrawString('Пуфы · коллекции · Creator',$fontTag,$muted,58,395)
 $pet = [Drawing.Image]::FromFile((Join-Path $root 'assets/puff.png'))
 $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
 $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
 $g.DrawImage($pet, [Drawing.Rectangle]::new(745,73,370,288))
 $g.FillRectangle($accent,780,385,300,5)
-$g.DrawString('P U F F',$fontTag,$muted,891,398)
+$g.DrawString('P U F F   /   0 1',$fontTag,$muted,846,398)
 $out=Join-Path $root 'assets/pawbit-card.png'
 $bitmap.Save($out,[Drawing.Imaging.ImageFormat]::Png)
 $pet.Dispose(); $g.Dispose(); $bitmap.Dispose(); $bg.Dispose()

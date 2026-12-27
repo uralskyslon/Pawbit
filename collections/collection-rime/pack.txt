@@ -1,0 +1,15 @@
+# Ледяной архив — original Pawbit collection
+skin|atelier.rime.skin0|Иней|#6a9cbb|#e7a5cd|0|skin-0.txt
+skin|atelier.rime.skin1|Снегирь|#8499bd|#e9d993|1|skin-1.txt
+skin|atelier.rime.skin2|Кристалл|#61a8ae|#f1bb8f|2|skin-2.txt
+skin|atelier.rime.skin3|Ледник|#887cb3|#a5dfd1|3|skin-3.txt
+skin|atelier.rime.skin4|Метель|#6a9cbb|#e7a5cd|0|skin-4.txt
+skin|atelier.rime.skin5|Север|#8499bd|#e9d993|1|skin-5.txt
+skin|atelier.rime.skin6|Снежинка|#61a8ae|#f1bb8f|2|skin-6.txt
+skin|atelier.rime.skin7|Полюс|#887cb3|#a5dfd1|3|skin-7.txt
+hat|atelier.rime.hat0|Иней · убор|#6a9cbb|#efbb96|0|hat-0.txt
+hat|atelier.rime.hat1|Снегирь · убор|#8499bd|#efbb96|1|hat-1.txt
+hat|atelier.rime.hat2|Кристалл · убор|#61a8ae|#efbb96|2|hat-2.txt
+hat|atelier.rime.hat3|Ледник · убор|#887cb3|#efbb96|3|hat-3.txt
+theme|atelier.rime.theme0|Ледяной архив · 1|#6a9cbb|#e5b6eb
+theme|atelier.rime.theme1|Ледяной архив · 2|#8499bd|#e5b6eb

@@ -8,8 +8,8 @@ android {
         applicationId 'org.pawbit.app'
         minSdk 34
         targetSdk 35
-        versionCode 14
-        versionName '0.13.1'
+        versionCode 15
+        versionName '0.14.0'
     }
     if (System.getenv("PAWBIT_KEYSTORE")) {
         signingConfigs {
@@ -35,6 +35,7 @@ def rustBuild = tasks.register("buildRust", Exec) {
     inputs.file(rootProject.file("native/Cargo.lock"))
     inputs.file(rootProject.file("../Cargo.toml"))
     inputs.file(rootProject.file("../collections/atelier/pack.txt"))
+    inputs.dir(rootProject.file("../collections"))
     inputs.file(rootProject.file("../scripts/build-android-native.ps1"))
     inputs.file(rootProject.file("../scripts/build-android-native.sh"))
     inputs.dir(rootProject.file("../src"))

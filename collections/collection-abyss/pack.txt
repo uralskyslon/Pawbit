@@ -1,0 +1,15 @@
+# Бездонный риф — original Pawbit collection
+skin|atelier.abyss.skin0|Наутилус|#4387a1|#f1bb8f|0|skin-0.txt
+skin|atelier.abyss.skin1|Медуза|#4b5c9e|#a5dfd1|1|skin-1.txt
+skin|atelier.abyss.skin2|Коралл|#32a99b|#e7a5cd|2|skin-2.txt
+skin|atelier.abyss.skin3|Жемчуг|#b082a9|#e9d993|3|skin-3.txt
+skin|atelier.abyss.skin4|Касатка|#4387a1|#f1bb8f|0|skin-4.txt
+skin|atelier.abyss.skin5|Прилив|#4b5c9e|#a5dfd1|1|skin-5.txt
+skin|atelier.abyss.skin6|Фонарь|#32a99b|#e7a5cd|2|skin-6.txt
+skin|atelier.abyss.skin7|Глубина|#b082a9|#e9d993|3|skin-7.txt
+hat|atelier.abyss.hat0|Наутилус · убор|#4387a1|#efbb96|0|hat-0.txt
+hat|atelier.abyss.hat1|Медуза · убор|#4b5c9e|#efbb96|1|hat-1.txt
+hat|atelier.abyss.hat2|Коралл · убор|#32a99b|#efbb96|2|hat-2.txt
+hat|atelier.abyss.hat3|Жемчуг · убор|#b082a9|#efbb96|3|hat-3.txt
+theme|atelier.abyss.theme0|Бездонный риф · 1|#4387a1|#e5b6eb
+theme|atelier.abyss.theme1|Бездонный риф · 2|#4b5c9e|#e5b6eb

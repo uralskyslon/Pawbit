@@ -1,0 +1,15 @@
+# Часовая мастерская — original Pawbit collection
+skin|atelier.brass.skin0|Шестерня|#ad7950|#e9d993|0|skin-0.txt
+skin|atelier.brass.skin1|Маятник|#887452|#f1bb8f|1|skin-1.txt
+skin|atelier.brass.skin2|Завод|#976a64|#a5dfd1|2|skin-2.txt
+skin|atelier.brass.skin3|Пружина|#617e82|#e7a5cd|3|skin-3.txt
+skin|atelier.brass.skin4|Латунь|#ad7950|#e9d993|0|skin-4.txt
+skin|atelier.brass.skin5|Анкер|#887452|#f1bb8f|1|skin-5.txt
+skin|atelier.brass.skin6|Шпиль|#976a64|#a5dfd1|2|skin-6.txt
+skin|atelier.brass.skin7|Хронометр|#617e82|#e7a5cd|3|skin-7.txt
+hat|atelier.brass.hat0|Шестерня · убор|#ad7950|#efbb96|0|hat-0.txt
+hat|atelier.brass.hat1|Маятник · убор|#887452|#efbb96|1|hat-1.txt
+hat|atelier.brass.hat2|Завод · убор|#976a64|#efbb96|2|hat-2.txt
+hat|atelier.brass.hat3|Пружина · убор|#617e82|#efbb96|3|hat-3.txt
+theme|atelier.brass.theme0|Часовая мастерска · 1|#ad7950|#e5b6eb
+theme|atelier.brass.theme1|Часовая мастерска · 2|#887452|#e5b6eb

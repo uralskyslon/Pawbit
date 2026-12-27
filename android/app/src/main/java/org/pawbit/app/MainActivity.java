@@ -42,6 +42,8 @@ public final class MainActivity extends Activity {
     private final TextView[] chestButtons=new TextView[2];
     private int page, offset;
     private int lifePage;
+    private long foregroundStart;
+    private static long remainingMillis;
     private TextView focusClock;
     private final Runnable focusTick=new Runnable(){public void run(){
         if(page!=8 || lifePage!=3 || focusClock==null) return;
@@ -63,8 +65,15 @@ public final class MainActivity extends Activity {
         render();
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page",page); b.putInt("offset",offset); }
-    @Override protected void onResume() { super.onResume(); render(); LockNotice.update(this); Updates.check(this,false); }
-    @Override protected void onPause() { handler.removeCallbacks(tick); handler.removeCallbacks(moodTick); handler.removeCallbacks(focusTick); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); foregroundStart=android.os.SystemClock.elapsedRealtime(); render(); LockNotice.update(this); Updates.check(this,false); }
+    @Override protected void onPause() {
+        if(foregroundStart!=0) {
+            remainingMillis+=android.os.SystemClock.elapsedRealtime()-foregroundStart;
+            int seconds=(int)(remainingMillis/1000); remainingMillis%=1000; foregroundStart=0;
+            if(seconds>0) GameStore.lifeAction(this,7,seconds);
+        }
+        handler.removeCallbacks(tick); handler.removeCallbacks(moodTick); handler.removeCallbacks(focusTick); super.onPause();
+    }
     private int dp(float n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     private GradientDrawable box(int color, int radius) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); d.setStroke(dp(1),mix(color,0xffffffff,9)); return d;
@@ -234,6 +243,8 @@ public final class MainActivity extends Activity {
                 String first=java.text.DateFormat.getDateInstance().format(new java.util.Date(date));
                 add(body,label("Знакомство · "+first,16,TEXT),-1,38,6);
                 add(body,label(GameStore.petSummary(),14,MUTED),-1,-2,6);
+                double hours=(Core.lifeGet(7)+(foregroundStart==0?0:(android.os.SystemClock.elapsedRealtime()-foregroundStart)/1000.0))/3600.0;
+                add(body,label(String.format(java.util.Locale.getDefault(),"В Pawbit · %.1f ч",hours),16,TEXT),-1,38,6);
                 add(body,label("Фокус-сессий · "+Core.lifeGet(4),16,TEXT),-1,38,6);
                 int mask=(int)Core.lifeGet(5);
                 String[] marks={"10 кликов","100 кликов","1000 кликов","10000 кликов","Привязанность 100","Первая фокус-сессия"};
@@ -307,18 +318,18 @@ public final class MainActivity extends Activity {
                 ()->{collectionKind=kind;offset=0;render();}),-2,38,5);
         }
         add(body,filters,-1,44,4);
-        int start=new int[]{0,256,384}[collectionKind], limit=new int[]{256,384,408}[collectionKind];
-        int end=Math.min(limit,start+offset+8);
-        add(body,label("Коллекция · "+collectionKindName()+" · "+offset+" / "+(limit-start),13,MUTED),-1,30,4);
-        for(int i=start+offset;i<end;i+=2) {
+        int limit=new int[]{320,160,40}[collectionKind];
+        int end=Math.min(limit,offset+8);
+        add(body,label("Коллекция · "+collectionKindName()+" · "+offset+" / "+limit,13,MUTED),-1,30,4);
+        for(int i=offset;i<end;i+=2) {
             LinearLayout row=new LinearLayout(this);
             for(int j=i;j<Math.min(end,i+2);j++) {
-                final int id=j;
+                final int id=collectionIndex(collectionKind,j);
                 LinearLayout card=new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
                 card.setBackground(box(CARD,14)); card.setPadding(dp(8),dp(7),dp(8),dp(7));
                 ImageView image=new ImageView(this);
-                if(id<256) image.setImageBitmap(android.graphics.Bitmap.createBitmap(Core.mobileFrame(id,0),144,112,android.graphics.Bitmap.Config.ARGB_8888));
-                else if(id<384) {
+                if(collectionKind==0) image.setImageBitmap(android.graphics.Bitmap.createBitmap(Core.mobileFrame(id,0),144,112,android.graphics.Bitmap.Config.ARGB_8888));
+                else if(collectionKind==1) {
                     int[] pixels=Core.atelierFrame(0,0,-1,-1,0);
                     GameStore.overlay(pixels,Core.mobileFrame(id,0));
                     image.setImageBitmap(android.graphics.Bitmap.createBitmap(pixels,144,112,android.graphics.Bitmap.Config.ARGB_8888));
@@ -342,11 +353,16 @@ public final class MainActivity extends Activity {
         if(end<limit) add(pages,button("Далее ›",false,()->{offset+=8;render();}),-2,38,8);
         add(body,pages,-1,44,4);
     }
+    private int collectionIndex(int kind,int index) {
+        if(kind==0) return index<256?index:408+index-256;
+        if(kind==1) return index<128?256+index:472+index-128;
+        return index<24?384+index:504+index-24;
+    }
     private String collectionKindName() {return new String[]{"Скины","Шляпы","Темы"}[collectionKind];}
     private void mySkinsPage() {
         java.util.ArrayList<Integer> entries=new java.util.ArrayList<>();
         for(int i=0;i<SKINS.length;i++) if(Core.owned(0,i)!=0) entries.add(i);
-        for(int i=0;i<256;i++) if(Core.mobileGet(1000+i)!=0) entries.add(1000+i);
+        for(int i=0;i<320;i++) {int id=collectionIndex(0,i); if(Core.mobileGet(1000+id)!=0) entries.add(1000+id);}
         add(body,label("Открытые скины · "+entries.size(),14,MUTED),-1,32,5);
         int end=Math.min(entries.size(),offset+8);
         for(int i=offset;i<end;i+=2) {
@@ -520,6 +536,10 @@ public final class MainActivity extends Activity {
         return new int[]{0xffb7becb,0xff75c98a,0xff62a8ed,0xffbd83e8,0xffffc45c}[Math.max(0,Math.min(4,rank))];
     }
     private String collectionName(int kind,int id) {
+        if(id>=408 && id<520) {
+            int family=kind==0?(id-408)/8:kind==1?(id-472)/4:(id-504)/2;
+            return new String[]{"Бездонный риф","Орбитальная станция","Пекарня","Чаща","Песчаный караван","Неоновый квартал","Ледяной архив","Часовая мастерская"}[Math.max(0,Math.min(7,family))];
+        }
         int group=Math.floorMod(id/5+kind*2,5);
         return new String[]{"Лесные друзья","Домашний уют","Звёздный сад","Сладкие мечты","Сказочная ночь"}[group];
     }

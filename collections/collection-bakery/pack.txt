@@ -1,0 +1,15 @@
+# Пекарня — original Pawbit collection
+skin|atelier.bakery.skin0|Булочка|#c18651|#e7a5cd|0|skin-0.txt
+skin|atelier.bakery.skin1|Меренга|#bc7190|#e9d993|1|skin-1.txt
+skin|atelier.bakery.skin2|Круассан|#d29a63|#f1bb8f|2|skin-2.txt
+skin|atelier.bakery.skin3|Какао|#a46c58|#a5dfd1|3|skin-3.txt
+skin|atelier.bakery.skin4|Ваниль|#c18651|#e7a5cd|0|skin-4.txt
+skin|atelier.bakery.skin5|Ягодник|#bc7190|#e9d993|1|skin-5.txt
+skin|atelier.bakery.skin6|Мёд|#d29a63|#f1bb8f|2|skin-6.txt
+skin|atelier.bakery.skin7|Корица|#a46c58|#a5dfd1|3|skin-7.txt
+hat|atelier.bakery.hat0|Булочка · убор|#c18651|#efbb96|0|hat-0.txt
+hat|atelier.bakery.hat1|Меренга · убор|#bc7190|#efbb96|1|hat-1.txt
+hat|atelier.bakery.hat2|Круассан · убор|#d29a63|#efbb96|2|hat-2.txt
+hat|atelier.bakery.hat3|Какао · убор|#a46c58|#efbb96|3|hat-3.txt
+theme|atelier.bakery.theme0|Пекарня · 1|#c18651|#e5b6eb
+theme|atelier.bakery.theme1|Пекарня · 2|#bc7190|#e5b6eb

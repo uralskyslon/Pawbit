@@ -18,8 +18,8 @@ final class PuffView extends View {
     void pat() {
         removeCallbacks(settle); removeCallbacks(rest);
         right=!right; pose=right?1:2; invalidate();
-        postDelayed(settle,75);
-        postDelayed(rest,155);
+        postDelayed(settle,50);
+        postDelayed(rest,110);
     }
     @Override protected void onDetachedFromWindow() {
         removeCallbacks(settle); removeCallbacks(rest); super.onDetachedFromWindow();

@@ -122,7 +122,7 @@ pub extern "system" fn Java_org_pawbit_app_Core_mobileColor(
     _: JClass,
     id: jint,
 ) -> jint {
-    if (atelier::SKINS + atelier::HATS..atelier::TOTAL).contains(&(id as usize)) {
+    if id >= 0 && (id as usize) < atelier::TOTAL && atelier::kind(id as usize) == 2 {
         atelier::theme(id as usize) as jint
     } else {
         0
@@ -136,7 +136,7 @@ pub extern "system" fn Java_org_pawbit_app_Core_mobileFrame(
     pose: jint,
 ) -> jintArray {
     let id = id as usize;
-    let p = if id < atelier::SKINS {
+    let p = if id < atelier::TOTAL && atelier::kind(id) == 0 {
         atelier::frame(Some(id), None, pose.max(0) as usize % art::POSES)
     } else {
         atelier::hat_layer(id)
@@ -271,6 +271,7 @@ pub extern "system" fn Java_org_pawbit_app_Core_lifeGet(
         4 => l.sessions as i64,
         5 => l.milestones as i64,
         6 => l.tasks.len() as i64,
+        7 => l.active_seconds.min(i64::MAX as u64) as i64,
         _ => 0,
     }
 }
@@ -319,6 +320,7 @@ pub extern "system" fn Java_org_pawbit_app_Core_lifeAction(
         4 => reward = s.life.finish_focus(now),
         5 => s.life.cancel_focus(),
         6 if value >= 0 => return s.life.remove_task(value as usize) as i64,
+        7 if value > 0 => s.life.active_seconds = s.life.active_seconds.saturating_add(value as u64),
         _ => return 0,
     }
     s.game.clicks = s.game.clicks.saturating_add(reward);

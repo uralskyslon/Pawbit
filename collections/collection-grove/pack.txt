@@ -1,0 +1,15 @@
+# Чаща — original Pawbit collection
+skin|atelier.grove.skin0|Папоротник|#63895c|#e9d993|0|skin-0.txt
+skin|atelier.grove.skin1|Шишка|#8a8a48|#f1bb8f|1|skin-1.txt
+skin|atelier.grove.skin2|Лишайник|#538d7e|#a5dfd1|2|skin-2.txt
+skin|atelier.grove.skin3|Мох|#9d7450|#e7a5cd|3|skin-3.txt
+skin|atelier.grove.skin4|Жёлудь|#63895c|#e9d993|0|skin-4.txt
+skin|atelier.grove.skin5|Роса|#8a8a48|#f1bb8f|1|skin-5.txt
+skin|atelier.grove.skin6|Грибок|#538d7e|#a5dfd1|2|skin-6.txt
+skin|atelier.grove.skin7|Ива|#9d7450|#e7a5cd|3|skin-7.txt
+hat|atelier.grove.hat0|Папоротник · убор|#63895c|#efbb96|0|hat-0.txt
+hat|atelier.grove.hat1|Шишка · убор|#8a8a48|#efbb96|1|hat-1.txt
+hat|atelier.grove.hat2|Лишайник · убор|#538d7e|#efbb96|2|hat-2.txt
+hat|atelier.grove.hat3|Мох · убор|#9d7450|#efbb96|3|hat-3.txt
+theme|atelier.grove.theme0|Чаща · 1|#63895c|#e5b6eb
+theme|atelier.grove.theme1|Чаща · 2|#8a8a48|#e5b6eb

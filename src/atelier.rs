@@ -4,7 +4,37 @@ use crate::{art, sdk, ui};
 pub const SKINS: usize = 256;
 pub const HATS: usize = 128;
 pub const THEMES: usize = 24;
-pub const TOTAL: usize = SKINS + HATS + THEMES;
+pub const LEGACY_TOTAL: usize = SKINS + HATS + THEMES;
+pub const EXTRA_SKINS: usize = 64;
+pub const EXTRA_HATS: usize = 32;
+pub const EXTRA_THEMES: usize = 16;
+pub const TOTAL: usize = LEGACY_TOTAL + EXTRA_SKINS + EXTRA_HATS + EXTRA_THEMES;
+
+fn extras() -> &'static Vec<sdk::Item> {
+    static ITEMS: std::sync::OnceLock<Vec<sdk::Item>> = std::sync::OnceLock::new();
+    ITEMS.get_or_init(|| {
+        let mut items = Vec::new();
+        for kind in [sdk::Type::Skin, sdk::Type::Hat, sdk::Type::Theme] {
+            for (_, files) in crate::bundled::PACKS {
+                let manifest = files.iter().find(|(n, _)| *n == "pack.txt").unwrap().1;
+                for line in manifest.lines() {
+                    let Ok(mut item) = sdk::parse_line(line) else { continue };
+                    if item.kind != kind { continue; }
+                    if let Some(name) = line.split('|').nth(6) {
+                        if let Some((_, data)) = files.iter().find(|(n, _)| *n == name.trim()) {
+                            item.sprite = sdk::parse_sprite(data).ok();
+                        }
+                    }
+                    items.push(item);
+                }
+            }
+        }
+        items
+    })
+}
+fn extra(id: usize) -> Option<&'static sdk::Item> {
+    id.checked_sub(LEGACY_TOTAL).and_then(|n| extras().get(n))
+}
 const FAMILIES: [&str; 16] = [
     "Аврора",
     "Космос",
@@ -58,6 +88,7 @@ const COLORS: [u32; 16] = [
 ];
 
 pub fn name(id: usize) -> String {
+    if let Some(item) = extra(id) { return item.name.clone(); }
     if id < SKINS {
         format!("{} · {}", FAMILIES[id / 16], FINISH[id % 16])
     } else if id < SKINS + HATS {
@@ -69,6 +100,13 @@ pub fn name(id: usize) -> String {
     }
 }
 pub fn kind(id: usize) -> usize {
+    if id >= LEGACY_TOTAL {
+        return match extra(id).map(|i| i.kind) {
+            Some(sdk::Type::Skin) => 0,
+            Some(sdk::Type::Hat) => 1,
+            _ => 2,
+        };
+    }
     if id < SKINS {
         0
     } else if id < SKINS + HATS {
@@ -87,6 +125,7 @@ fn base(id: usize) -> u32 {
     }
 }
 pub fn theme(id: usize) -> u32 {
+    if let Some(item) = extra(id) { return item.base; }
     let n = (id - SKINS - HATS).min(THEMES - 1);
     ui::blend(
         COLORS[n / 3],
@@ -96,7 +135,9 @@ pub fn theme(id: usize) -> u32 {
     )
 }
 pub fn frame(skin: Option<usize>, hat: Option<usize>, pose: usize) -> Vec<u32> {
-    let mut pixels = if let Some(id) = skin.filter(|i| *i < SKINS) {
+    let mut pixels = if let Some(item) = skin.and_then(extra).filter(|i| i.kind == sdk::Type::Skin) {
+        sdk::render_item(item, pose)
+    } else if let Some(id) = skin.filter(|i| *i < SKINS) {
         let b = base(id);
         let accent = ui::blend(COLORS[(id / 16 + 5) % 16], 0xfff7a7bd, 1, 3);
         let mut p = art::render_custom(b, accent, (id % 4) as u8, pose);
@@ -140,6 +181,9 @@ pub fn frame(skin: Option<usize>, hat: Option<usize>, pose: usize) -> Vec<u32> {
     pixels
 }
 pub fn hat_layer(id: usize) -> Vec<u32> {
+    if let Some(item) = extra(id).filter(|i| i.kind == sdk::Type::Hat) {
+        return sdk::render_hat(item);
+    }
     if !(SKINS..SKINS + HATS).contains(&id) {
         return vec![0; art::WIDTH * art::HEIGHT];
     }
@@ -154,7 +198,7 @@ mod tests {
     use super::*;
     #[test]
     fn collection_is_complete() {
-        assert_eq!(TOTAL, 408);
+        assert_eq!(TOTAL, 520);
         for id in 0..TOTAL {
             assert!(!name(id).is_empty());
         }

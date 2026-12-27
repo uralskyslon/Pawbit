@@ -1,0 +1,15 @@
+# Орбитальная станция — original Pawbit collection
+skin|atelier.orbit.skin0|Комета|#7965bd|#a5dfd1|0|skin-0.txt
+skin|atelier.orbit.skin1|Пульсар|#465b9e|#e7a5cd|1|skin-1.txt
+skin|atelier.orbit.skin2|Туманность|#b55b9b|#e9d993|2|skin-2.txt
+skin|atelier.orbit.skin3|Квазар|#5597b8|#f1bb8f|3|skin-3.txt
+skin|atelier.orbit.skin4|Луна|#7965bd|#a5dfd1|0|skin-4.txt
+skin|atelier.orbit.skin5|Зенит|#465b9e|#e7a5cd|1|skin-5.txt
+skin|atelier.orbit.skin6|Метеор|#b55b9b|#e9d993|2|skin-6.txt
+skin|atelier.orbit.skin7|Спектр|#5597b8|#f1bb8f|3|skin-7.txt
+hat|atelier.orbit.hat0|Комета · убор|#7965bd|#efbb96|0|hat-0.txt
+hat|atelier.orbit.hat1|Пульсар · убор|#465b9e|#efbb96|1|hat-1.txt
+hat|atelier.orbit.hat2|Туманность · убор|#b55b9b|#efbb96|2|hat-2.txt
+hat|atelier.orbit.hat3|Квазар · убор|#5597b8|#efbb96|3|hat-3.txt
+theme|atelier.orbit.theme0|Орбитальная станц · 1|#7965bd|#e5b6eb
+theme|atelier.orbit.theme1|Орбитальная станц · 2|#465b9e|#e5b6eb

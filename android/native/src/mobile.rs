@@ -1,4 +1,4 @@
-use pawbit::atelier::{self, HATS, SKINS, TOTAL};
+use pawbit::atelier::{self, LEGACY_TOTAL, TOTAL};
 
 pub struct Mobile {
     pub owned: Vec<bool>,
@@ -35,12 +35,13 @@ impl Mobile {
         let p: Vec<_> = s.split(',').collect();
         if p.len() != 5
             || p[0] != "M1"
-            || p[4].len() != TOTAL
+            || (p[4].len() != TOTAL && p[4].len() != LEGACY_TOTAL)
             || !p[4].bytes().all(|b| b == b'0' || b == b'1')
         {
             return None;
         }
-        let owned: Vec<bool> = p[4].bytes().map(|b| b == b'1').collect();
+        let mut owned: Vec<bool> = p[4].bytes().map(|b| b == b'1').collect();
+        owned.resize(TOTAL, false);
         let read = |s: &str, k: usize| -> Option<Option<usize>> {
             let n: i32 = s.parse().ok()?;
             if n == -1 {
@@ -63,12 +64,10 @@ impl Mobile {
         if id >= TOTAL || !self.owned[id] {
             return false;
         }
-        if id < SKINS {
-            self.skin = Some(id);
-        } else if id < SKINS + HATS {
-            self.hat = if self.hat == Some(id) { None } else { Some(id) };
-        } else {
-            self.theme = Some(id);
+        match atelier::kind(id) {
+            0 => self.skin = Some(id),
+            1 => self.hat = if self.hat == Some(id) { None } else { Some(id) },
+            _ => self.theme = Some(id),
         }
         true
     }
