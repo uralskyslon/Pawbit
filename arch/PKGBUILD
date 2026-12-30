@@ -5,6 +5,7 @@ pkgdesc='Local pixel pet companion with a desktop keyboard and collections'
 arch=('x86_64')
 url='https://github.com/uralskyslon/Pawbit'
 license=('MIT')
+options=('!debug')
 depends=('gtk3' 'libx11' 'curl' 'coreutils')
 makedepends=('rust')
 optdepends=('polkit: install downloaded updates through the graphical authorization agent')

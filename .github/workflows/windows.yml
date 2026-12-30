@@ -98,7 +98,7 @@ jobs:
           sed -i 's|^source=.*|source=("Pawbit-${pkgver}.tar.gz")|' /tmp/pawbit-package/PKGBUILD
           chown -R builder:builder /tmp/pawbit-package
           runuser -u builder -- bash -c 'cd /tmp/pawbit-package && makepkg --noconfirm'
-          cp /tmp/pawbit-package/pawbit-*.pkg.tar.zst arch-dist/Pawbit-Arch-x86_64.pkg.tar.zst
+          cp "/tmp/pawbit-package/pawbit-${version}-1-x86_64.pkg.tar.zst" arch-dist/Pawbit-Arch-x86_64.pkg.tar.zst
           cp "/tmp/pawbit-package/src/Pawbit-${version}/target/release/pawbit-linux" arch-dist/Pawbit-Linux-x86_64
           cd arch-dist
           sha256sum Pawbit-Linux-x86_64 > Pawbit-Linux-x86_64.sha256
