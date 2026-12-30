@@ -2,6 +2,14 @@
 use std::path::PathBuf;
 
 pub fn root() -> PathBuf {
+    #[cfg(target_os = "linux")]
+    {
+        return std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| std::env::var_os("HOME").map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from(".")).join(".local/share"))
+            .join("pawbit");
+    }
     #[cfg(windows)]
     {
         use std::{ffi::OsString, os::windows::ffi::OsStringExt, ptr::null_mut};
@@ -23,6 +31,7 @@ pub fn root() -> PathBuf {
             }
         }
     }
+    #[cfg(not(target_os = "linux"))]
     std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from)
@@ -35,7 +44,7 @@ pub fn collections() -> PathBuf {
     root().join("collections")
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub fn prepare() {
     use std::fs;
     let root = root();

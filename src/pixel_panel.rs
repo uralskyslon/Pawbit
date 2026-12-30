@@ -5,6 +5,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const CLASS_NAME: &str = "PawbitPixelPanel";
 const W: i32 = 280;
 const H: i32 = 250;
+const VIEW_W: i32 = 408;
+const SIDEBAR: i32 = 120;
+const NAV: [usize; 8] = [0, 1, 2, 3, 6, 4, 10, 5];
+const NAV_NAMES: [&str; 8] = ["Магазин", "Скины", "Декор", "Темы", "Паки", "Кейсы", "Жизнь", "Настройки"];
 const SCALE: i32 = 2;
 const REFRESH: usize = 31;
 const EDGE: u32 = 0xff51416f;
@@ -688,7 +692,40 @@ unsafe fn paint(hwnd: HWND) {
         _ => {}
     }
     // Text is drawn into the same 32-bit surface. Preserve the transparent rounded corners.
-    let w = (W * SCALE) as usize;
+    let mut view = Surface::new(VIEW_W as usize, H as usize);
+    view.round(0, 0, VIEW_W, H, 9, EDGE);
+    view.round(2, 2, VIEW_W - 4, H - 4, 7, theme);
+    view.round(5, 5, 110, H - 10, 6, pale);
+    view.round(SIDEBAR, 5, W - 3, H - 10, 6, theme);
+    for y in 53..H as usize {
+        for x in 0..W as usize {
+            let col = s.pixels[y * W as usize + x];
+            if col != 0 { view.rect(SIDEBAR + x as i32, y as i32, 1, 1, col); }
+        }
+    }
+    labels.retain(|(_, y, _)| *y >= 70);
+    for (x, _, _) in &mut labels { *x += SIDEBAR; }
+    text(&mut labels, 13, 9, "Pawbit");
+    for (i, &dest) in NAV.iter().enumerate() {
+        let y = 31 + i as i32 * 23;
+        let selected = page == dest || (dest == 10 && (11..=17).contains(&page));
+        view.round(9, y, 102, 21, 4, if selected { 0xff51416f } else { pale });
+        if dest == 5 { view.settings_star(15, y + 3); }
+        else { tab_icon(&mut view, 14, y + 3, if dest == 10 { 8 } else { dest }, selected); }
+        text(&mut labels, 34, y + 3, NAV_NAMES[i]);
+    }
+    let name = with(|a| a.pet.kind.display_name()).unwrap_or("Пуф");
+    text(&mut labels, 13, 216, name);
+    text(&mut labels, 13, 231, compact(g.clicks));
+    text(&mut labels, SIDEBAR + 10, 8, match page {
+        0..=7 => TABS[page].to_string(), 8 => "Проверка пакетов".into(),
+        9 => "Открытие кейса".into(), 10..=17 => "Жизнь".into(), _ => "Pawbit".into(),
+    });
+    view.round(VIEW_W - 26, 6, 20, 20, 5, EDGE);
+    text(&mut labels, VIEW_W - 21, 7, "×");
+    view.rect(SIDEBAR + 8, 29, W - 20, 1, EDGE);
+    let s = view;
+    let w = (VIEW_W * SCALE) as usize;
     let h = (H * SCALE) as usize;
     let dc = CreateCompatibleDC(null_mut());
     if dc.is_null() {
@@ -713,7 +750,7 @@ unsafe fn paint(hwnd: HWND) {
     let dst = std::slice::from_raw_parts_mut(bits as *mut u32, w * h);
     for y in 0..h {
         for x in 0..w {
-            dst[y * w + x] = s.pixels[(y / SCALE as usize) * W as usize + x / SCALE as usize];
+            dst[y * w + x] = s.pixels[(y / SCALE as usize) * VIEW_W as usize + x / SCALE as usize];
         }
     }
     let old = SelectObject(dc, bmp);
@@ -740,14 +777,14 @@ unsafe fn paint(hwnd: HWND) {
     };
     SetBkMode(dc, TRANSPARENT as i32);
     for (x, y, t) in labels {
-        SetTextColor(dc, 0x00f2edff);
+        SetTextColor(dc, if x == 13 && y == 216 { 0x008d8dff } else if x == 13 && y == 231 { 0x009de4a4 } else { 0x00f2edff });
         let t = wide(&t);
         TextOutW(dc, x * SCALE, y * SCALE, t.as_ptr(), (t.len() - 1) as i32);
     }
     GdiFlush();
     for y in 0..h {
         for x in 0..w {
-            if s.pixels[(y / SCALE as usize) * W as usize + x / SCALE as usize] != 0 {
+            if s.pixels[(y / SCALE as usize) * VIEW_W as usize + x / SCALE as usize] != 0 {
                 dst[y * w + x] |= 0xff000000;
             }
         }
@@ -804,6 +841,19 @@ unsafe fn paint(hwnd: HWND) {
 }
 
 unsafe fn action(hwnd: HWND, x: i32, y: i32) {
+    if x < SIDEBAR {
+        if (31..215).contains(&y) {
+            let index = ((y - 31) / 23) as usize;
+            if index < NAV.len() {
+                with(|a| { a.panel_page = NAV[index]; a.panel_offset = 0; });
+                paint(hwnd); sync_refresh(hwnd);
+            }
+        }
+        return;
+    }
+    if y < 28 && x >= VIEW_W - 30 { DestroyWindow(hwnd); return; }
+    if y < 53 { return; }
+    let x = x - SIDEBAR;
     let owner = GetWindow(hwnd, GW_OWNER);
     if y < 27 && x >= 248 {
         DestroyWindow(hwnd);
@@ -1076,7 +1126,7 @@ pub unsafe fn open(owner: HWND, page: usize) {
         WS_POPUP,
         x,
         y,
-        W * SCALE,
+        VIEW_W * SCALE,
         H * SCALE,
         owner,
         null_mut(),
@@ -1105,7 +1155,7 @@ unsafe fn placement(owner: HWND) -> (i32, i32) {
             bottom: GetSystemMetrics(SM_CYSCREEN),
         }
     };
-    let (w, h) = (W * SCALE, H * SCALE);
+    let (w, h) = (VIEW_W * SCALE, H * SCALE);
     let right = r.right + 8;
     let left = r.left - w - 8;
     let x = if right + w <= bounds.right {

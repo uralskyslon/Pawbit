@@ -1,0 +1,26 @@
+pkgname=pawbit
+pkgver=0.15.0
+pkgrel=1
+pkgdesc='Local pixel pet companion with a desktop keyboard and collections'
+arch=('x86_64')
+url='https://github.com/uralskyslon/Pawbit'
+license=('MIT')
+depends=('gtk3' 'libx11' 'curl' 'coreutils')
+makedepends=('rust')
+optdepends=('polkit: install downloaded updates through the graphical authorization agent')
+source=("Pawbit-${pkgver}.tar.gz::https://github.com/uralskyslon/Pawbit/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "Pawbit-${pkgver}"
+  cargo build --release --locked --bin pawbit-linux
+}
+
+package() {
+  cd "Pawbit-${pkgver}"
+  install -Dm755 target/release/pawbit-linux "$pkgdir/usr/bin/pawbit"
+  install -Dm644 arch/pawbit.desktop "$pkgdir/usr/share/applications/pawbit.desktop"
+  install -Dm644 assets/puff.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/pawbit.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+

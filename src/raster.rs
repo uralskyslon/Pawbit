@@ -102,13 +102,13 @@ pub fn headwear_layer(source: &[u32]) -> Vec<u32> {
     }
     let src_w = max_x - min_x + 1;
     let src_h = max_y - min_y + 1;
-    const MAX_W: usize = 48;
-    const MAX_H: usize = 36;
+    const MAX_W: usize = 38;
+    const MAX_H: usize = 27;
     let scale_milli = (MAX_W * 1000 / src_w).min(MAX_H * 1000 / src_h);
     let dst_w = (src_w * scale_milli / 1000).max(1);
     let dst_h = (src_h * scale_milli / 1000).max(1);
     let left = (art::WIDTH - dst_w) / 2;
-    let top = 24usize.saturating_sub(dst_h);
+    let top = 31usize.saturating_sub(dst_h);
     for y in 0..dst_h {
         for x in 0..dst_w {
             let sx = min_x + x * src_w / dst_w;

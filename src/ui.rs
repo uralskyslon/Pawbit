@@ -26,6 +26,20 @@ pub fn widget_header(_remaining: [u64; 2], color: u32, notice: bool) -> Vec<u32>
     s.pixels
 }
 impl Surface {
+    pub fn settings_star(&mut self, x: i32, y: i32) {
+        const STAR: [&str; 16] = [
+            ".......oo.......", "......o++o......", "......o++o......", ".....o++++o.....",
+            "oooooo++++oooooo", ".o++++++++++++o.", "..o++++++++++o..", "...o++++++++o...",
+            "...o++++++++o...", "..o++++oo++++o..", "..o++oo..oo++o..", ".o++o......o++o.",
+            ".o+o........o+o.", "oo............oo", "................", "................",
+        ];
+        for (dy, row) in STAR.iter().enumerate() {
+            for (dx, c) in row.bytes().enumerate() {
+                if c != b'.' { self.rect(x + dx as i32, y + dy as i32, 1, 1,
+                    if c == b'o' { 0xff51416f } else { 0xffffce83 }); }
+            }
+        }
+    }
     pub fn skin_preview(&mut self, x: i32, y: i32, id: u32) {
         let pixels = crate::art::render(id, 0);
         for yy in 0..22 {

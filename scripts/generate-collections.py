@@ -128,6 +128,12 @@ def puff(f,v,pose):
     elif v%4==1: a.line(6,16,8,17,"A"); a.line(25,17,27,16,"A")
     elif v%4==2: a.dot(8,18,"H"); a.dot(25,18,"H"); a.dot(16,10,"A")
     else: a.line(13,10,15,11,"A"); a.line(18,11,20,10,"A")
+    # Match the desktop head proportions while keeping the keyboard unchanged.
+    old=[row[:] for row in a.p]
+    for y in range(20):
+        for x in range(36):
+            sx=round(18+(x-18)*10/9); sy=round(20+(y-20)*10/9)
+            a.p[y][x]=old[sy][sx] if 0<=sx<36 and 0<=sy<28 else "."
     # Desk and moving paws.
     a.box(3,23,29,4,"E"); a.box(4,23,27,3,"S")
     for x in range(5,30,3): a.box(x,23,2,1,"L")

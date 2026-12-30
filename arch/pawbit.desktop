@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pawbit
+Comment=Pixel pet companion
+Exec=pawbit
+Icon=pawbit
+Terminal=false
+Categories=Game;Amusement;
+

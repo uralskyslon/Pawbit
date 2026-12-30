@@ -290,6 +290,18 @@ pub fn render(skin: u32, pose: usize) -> Vec<Color> {
     }
     c.ellipse(27, 61, 12, 7, p.cheek);
     c.ellipse(94, 61, 12, 7, p.cheek);
+    // Keep the head within the keyboard width and leave room for accessories.
+    let head = c.pixels.clone();
+    c.pixels.fill(0);
+    for y in 0..82i32 {
+        for x in 0..WIDTH as i32 {
+            let sx = 72 + (x - 72) * 100 / 90;
+            let sy = 80 + (y - 80) * 100 / 90;
+            if (0..WIDTH as i32).contains(&sx) && (0..HEIGHT as i32).contains(&sy) {
+                c.put(x, y, head[sy as usize * WIDTH + sx as usize]);
+            }
+        }
+    }
     keyboard(&mut c, pose);
     // Arms move with the paws, so the stroke reads as a connected gesture.
     let (left, right) = match pose {

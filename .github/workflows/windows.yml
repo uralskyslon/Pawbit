@@ -79,9 +79,38 @@ jobs:
           name: Pawbit-Android
           path: release-apk/Pawbit-Android.apk
 
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm --needed git rust gtk3 libx11 curl
+      - uses: actions/checkout@v5
+      - name: Build Arch package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^pkgver=//p' arch/PKGBUILD)
+          useradd -m builder
+          mkdir -p /tmp/pawbit-package arch-dist
+          cp arch/PKGBUILD /tmp/pawbit-package/PKGBUILD
+          git -c safe.directory="$GITHUB_WORKSPACE" archive --prefix="Pawbit-${version}/" HEAD | gzip > "/tmp/pawbit-package/Pawbit-${version}.tar.gz"
+          sed -i 's|^source=.*|source=("Pawbit-${pkgver}.tar.gz")|' /tmp/pawbit-package/PKGBUILD
+          chown -R builder:builder /tmp/pawbit-package
+          runuser -u builder -- bash -c 'cd /tmp/pawbit-package && makepkg --noconfirm'
+          cp /tmp/pawbit-package/pawbit-*.pkg.tar.zst arch-dist/Pawbit-Arch-x86_64.pkg.tar.zst
+          cp "/tmp/pawbit-package/src/Pawbit-${version}/target/release/pawbit-linux" arch-dist/Pawbit-Linux-x86_64
+          cd arch-dist
+          sha256sum Pawbit-Linux-x86_64 > Pawbit-Linux-x86_64.sha256
+          sha256sum Pawbit-Arch-x86_64.pkg.tar.zst > Pawbit-Arch-x86_64.pkg.tar.zst.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pawbit-Arch
+          path: arch-dist/*
+
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [windows, android]
+    needs: [windows, android, arch]
     runs-on: ubuntu-latest
     steps:
       - name: Download Windows portable archive
@@ -99,34 +128,45 @@ jobs:
         with:
           name: Pawbit-Android
           path: release-assets/android
+      - name: Download Arch package
+        uses: actions/download-artifact@v4
+        with:
+          name: Pawbit-Arch
+          path: release-assets/arch
       - name: Create executable checksum manifest
         run: |
           unzip -p release-assets/windows/Pawbit-Windows.zip Pawbit.exe | sha256sum | cut -d ' ' -f 1 > release-assets/windows/Pawbit.exe.sha256
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.14.0
+          tag_name: v0.15.0
           target_commitish: ${{ github.sha }}
-          name: Pawbit 0.14.0
+          name: Pawbit 0.15.0
           draft: false
           prerelease: false
           make_latest: true
           fail_on_unmatched_files: true
           body: |
-            ## Pawbit 0.14.0
+            ## Pawbit 0.15.0
 
             - Обновлены силуэты Пуфа, клавиатура под лапами и фазы нажатия.
             - Улучшено сохранение времени активности и его перенос через резервную копию.
             - Добавлены восемь тематических наборов: 64 скина, 32 шляпы и 16 тем.
             - Подготовлен отдельный Pawbit Creator с редактором кадров и экспортом коллекций для Windows.
-            - Android APK собран с постоянной подписью и версией 0.14.0 (versionCode 15).
+            - Добавлена версия для Arch Linux с пакетом pacman и переносимым бинарным файлом.
+            - Меню Windows и Linux получило боковую навигацию и счётчик.
+            - Уточнены размеры головы и аксессуаров.
+            - Android APK собран с постоянной подписью и версией 0.15.0 (versionCode 16).
 
             ### Файлы
             - Pawbit-Setup.exe — установщик Windows.
             - Pawbit-Windows.zip — переносимая версия Windows.
             - Pawbit-Android.apk — подписанная Android-сборка.
+            - Pawbit-Arch-x86_64.pkg.tar.zst — пакет Arch Linux.
+            - Pawbit-Linux-x86_64 — переносимый бинарный файл Linux.
           files: |
             release-assets/windows/Pawbit-Windows.zip
             release-assets/windows/Pawbit.exe.sha256
             release-assets/installer/Pawbit-Setup.exe
             release-assets/android/Pawbit-Android.apk
+            release-assets/arch/*

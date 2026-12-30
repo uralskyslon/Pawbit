@@ -26,7 +26,7 @@ $g.DrawString('Pawbit',$fontTitle,$white,52,92)
 $g.DrawString('Пиксельный компаньон',$fontSub,$muted,57,185)
 $g.DrawString('для Windows и Android',$fontSub,$muted,57,220)
 $g.FillRectangle($panel,58,306,330,40)
-$g.DrawString('v0.14  /  WINDOWS + ANDROID',$fontTag,$accent,69,316)
+$g.DrawString('v0.15  /  DESKTOP + ANDROID',$fontTag,$accent,69,316)
 $g.DrawString('Пуфы · коллекции · Creator',$fontTag,$muted,58,395)
 $pet = [Drawing.Image]::FromFile((Join-Path $root 'assets/puff.png'))
 $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor

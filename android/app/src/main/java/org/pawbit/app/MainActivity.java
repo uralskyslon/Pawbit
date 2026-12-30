@@ -101,17 +101,16 @@ public final class MainActivity extends Activity {
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
         root.setPadding(dp(14),dp(12),dp(14),0); setContentView(root);
         LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView menuButton=button("☰",false,()->{});
+        menuButton.setContentDescription("Открыть меню");
+        menuButton.setOnClickListener(v->showMenu(v)); add(header,menuButton,44,38,8);
         TextView title=label("Pawbit",24,TEXT); title.setTypeface(Typeface.DEFAULT,Typeface.BOLD); header.addView(title,new LinearLayout.LayoutParams(0,dp(34),1));
-        TextView balance=label("✦  "+GameStore.count(Core.get(1))+" кликов",13,0xffd9c8ff); balance.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        TextView balance=label(GameStore.count(Core.get(0))+" кликов",13,0xff91e6ad); balance.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         balance.setPadding(dp(12),dp(8),dp(12),dp(8)); balance.setBackground(box(BUTTON,14)); header.addView(balance);
+        TextView settings=button("★",page==5,()->{page=5;offset=0;render();});
+        settings.setContentDescription("Настройки"); add(header,settings,42,38,0);
         add(root,header,-1,38,0);
-        add(root,label("Твой маленький компаньон",12,MUTED),-1,22,8);
-        nav=new HorizontalScrollView(this); nav.setHorizontalScrollBarEnabled(false); nav.setClipToPadding(false);
-        LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);
-        for (int i=0;i<TABS.length;i++) {
-            final int p=i; add(row,tabButton(i,i==page,()->{page=p;offset=0;render();}),-2,44,6);
-        }
-        nav.addView(row); add(root,nav,-1,50,10);
+        add(root,label(Core.petGet(4)==1?"Таппи":"Пуф",13,0xffff9aab),-1,26,8);
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(false);
         body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); scroll.addView(body);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -592,6 +591,22 @@ public final class MainActivity extends Activity {
         TextView title=label(TABS[index],13,selected?TEXT:MUTED); title.setTypeface(Typeface.DEFAULT,selected?Typeface.BOLD:Typeface.NORMAL);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2); lp.leftMargin=dp(7); item.addView(title,lp);
         item.setOnClickListener(v->click.run()); item.setContentDescription(TABS[index]); return item;
+    }
+    private void showMenu(View anchor) {
+        ScrollView scroll=new ScrollView(this);
+        scroll.setBackground(box(SURFACE,16)); scroll.setClipToOutline(true);
+        LinearLayout items=new LinearLayout(this); items.setOrientation(LinearLayout.VERTICAL);
+        items.setPadding(dp(10),dp(10),dp(10),dp(8)); scroll.addView(items);
+        int height=Math.min(dp(490),getResources().getDisplayMetrics().heightPixels-dp(110));
+        android.widget.PopupWindow popup=new android.widget.PopupWindow(scroll,dp(210),height,true);
+        popup.setBackgroundDrawable(box(SURFACE,16)); popup.setOutsideTouchable(true); popup.setElevation(dp(8));
+        for(int i=0;i<TABS.length;i++) {
+            final int p=i;
+            add(items,tabButton(i,i==page,()->{popup.dismiss();page=p;offset=0;render();}),-1,42,4);
+        }
+        add(items,label(Core.petGet(4)==1?"Таппи":"Пуф",15,0xffff9aab),-1,28,2);
+        add(items,label(GameStore.count(Core.get(0))+" кликов",14,0xff91e6ad),-1,26,2);
+        popup.showAsDropDown(anchor,0,dp(4));
     }
     private final class IconView extends android.widget.ImageView {
         IconView(android.content.Context context,int kind,boolean selected) {
